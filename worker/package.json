@@ -1,0 +1,15 @@
+{
+  "name": "watchlog-proxy",
+  "version": "1.0.0",
+  "description": "WatchLog API proxy for TMDB and OMDB",
+  "main": "index.js",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "secret:tmdb": "wrangler secret put TMDB_API_KEY",
+    "secret:omdb": "wrangler secret put OMDB_API_KEY"
+  },
+  "devDependencies": {
+    "wrangler": "^4.100.0"
+  }
+}

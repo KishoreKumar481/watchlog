@@ -1,0 +1,184 @@
+import 'package:flutter/material.dart';
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:shimmer/shimmer.dart';
+import 'constants.dart';
+
+class MediaPoster extends StatelessWidget {
+  final String? posterPath;
+  final double width;
+  final double height;
+  final VoidCallback? onTap;
+  final double borderRadius;
+
+  const MediaPoster({
+    super.key,
+    this.posterPath,
+    this.width = 120,
+    this.height = 180,
+    this.onTap,
+    this.borderRadius = 8,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final url = posterPath != null && posterPath!.isNotEmpty
+        ? '${AppConstants.posterSizeW342}$posterPath'
+        : null;
+
+    return GestureDetector(
+      onTap: onTap,
+      child: Hero(
+        tag: posterPath ?? '',
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(borderRadius),
+          child: url != null
+              ? CachedNetworkImage(
+                  imageUrl: url,
+                  width: width,
+                  height: height,
+                  fit: BoxFit.cover,
+                  placeholder: (_, __) => _buildPlaceholder(),
+                  errorWidget: (_, __, ___) => _buildError(),
+                )
+              : _buildError(),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPlaceholder() {
+    return Shimmer.fromColors(
+      baseColor: const Color(0xFF2A2A2A),
+      highlightColor: const Color(0xFF3A3A3A),
+      child: Container(width: width, height: height, color: const Color(0xFF2A2A2A)),
+    );
+  }
+
+  Widget _buildError() {
+    return Container(
+      width: width,
+      height: height,
+      color: const Color(0xFF1E1E1E),
+      child: const Icon(Icons.movie_outlined, color: Colors.grey, size: 40),
+    );
+  }
+}
+
+class RatingBadge extends StatelessWidget {
+  final double rating;
+  final double size;
+  final Color? color;
+
+  const RatingBadge({super.key, required this.rating, this.size = 16, this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    final bgColor = color ?? const Color(0xFFF5C518);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: Colors.black54,
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.star, color: bgColor, size: size),
+          const SizedBox(width: 4),
+          Text(
+            rating.toStringAsFixed(1),
+            style: TextStyle(color: Colors.white, fontSize: size * 0.85, fontWeight: FontWeight.bold),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class LoadingShimmer extends StatelessWidget {
+  final int itemCount;
+  final double itemHeight;
+  final double itemWidth;
+
+  const LoadingShimmer({
+    super.key,
+    this.itemCount = 6,
+    this.itemHeight = 180,
+    this.itemWidth = 120,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Shimmer.fromColors(
+      baseColor: const Color(0xFF2A2A2A),
+      highlightColor: const Color(0xFF3A3A3A),
+      child: GridView.builder(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(16),
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 3,
+          childAspectRatio: itemWidth / (itemHeight + 40),
+          crossAxisSpacing: 8,
+          mainAxisSpacing: 8,
+        ),
+        itemCount: itemCount,
+        itemBuilder: (_, __) => Column(
+          children: [
+            Container(height: itemHeight, decoration: BoxDecoration(color: Colors.grey[300], borderRadius: BorderRadius.circular(8))),
+            const SizedBox(height: 8),
+            Container(height: 12, color: Colors.grey[300]),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class ErrorWidgetCustom extends StatelessWidget {
+  final String message;
+  final VoidCallback? onRetry;
+
+  const ErrorWidgetCustom({super.key, this.message = 'Something went wrong', this.onRetry});
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.error_outline, color: Colors.grey, size: 64),
+            const SizedBox(height: 16),
+            Text(message, style: const TextStyle(color: Colors.grey), textAlign: TextAlign.center),
+            if (onRetry != null) ...[
+              const SizedBox(height: 16),
+              ElevatedButton(onPressed: onRetry, child: const Text('Retry')),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class StatusDropdown extends StatelessWidget {
+  final String? value;
+  final ValueChanged<String?> onChanged;
+
+  const StatusDropdown({super.key, required this.value, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    return DropdownButtonFormField<String>(
+      initialValue: value,
+      decoration: const InputDecoration(labelText: 'Status', contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8)),
+      items: List.generate(AppConstants.statusValues.length, (i) {
+        return DropdownMenuItem(value: AppConstants.statusValues[i], child: Text(AppConstants.statusLabels[i]));
+      }),
+      onChanged: onChanged,
+      dropdownColor: const Color(0xFF1E1E1E),
+    );
+  }
+}

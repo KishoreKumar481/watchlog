@@ -1,0 +1,126 @@
+import 'package:hive_flutter/hive_flutter.dart';
+import '../models/watch_entry.dart';
+
+class DatabaseService {
+  static const String _boxName = 'watchlist';
+  static DatabaseService? _instance;
+  late Box<WatchEntry> _box;
+
+  DatabaseService._();
+
+  static Future<DatabaseService> init() async {
+    if (_instance != null) return _instance!;
+    await Hive.initFlutter();
+    Hive.registerAdapter(WatchEntryAdapter());
+    _instance = DatabaseService._();
+    _instance!._box = await Hive.openBox<WatchEntry>(_boxName);
+    return _instance!;
+  }
+
+  static DatabaseService get instance {
+    if (_instance == null) {
+      throw Exception('DatabaseService not initialized. Call DatabaseService.init() first.');
+    }
+    return _instance!;
+  }
+
+  Box<WatchEntry> get box => _box;
+
+  List<WatchEntry> getAll() => _box.values.toList();
+
+  List<WatchEntry> getByStatus(String status) =>
+      _box.values.where((e) => e.status == status).toList();
+
+  WatchEntry? getByTmdbId(String tmdbId) {
+    try {
+      return _box.values.firstWhere((e) => e.tmdbId == tmdbId);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> addOrUpdate(WatchEntry entry) async {
+    entry.lastUpdated = DateTime.now();
+    final existing = getByTmdbId(entry.tmdbId);
+    if (existing != null) {
+      await existing.delete();
+    }
+    await _box.add(entry);
+  }
+
+  Future<void> delete(WatchEntry entry) async {
+    await entry.delete();
+  }
+
+  Future<void> deleteByTmdbId(String tmdbId) async {
+    final entry = getByTmdbId(tmdbId);
+    if (entry != null) {
+      await entry.delete();
+    }
+  }
+
+  Future<void> updateStatus(String tmdbId, String status) async {
+    final entry = getByTmdbId(tmdbId);
+    if (entry != null) {
+      entry.status = status;
+      entry.lastUpdated = DateTime.now();
+      await entry.save();
+    }
+  }
+
+  Future<void> markEpisodeWatched(String tmdbId, int season, int episode, bool watched) async {
+    final entry = getByTmdbId(tmdbId);
+    if (entry != null) {
+      final key = 'S${season}E$episode';
+      entry.episodeWatchedMap[key] = watched;
+      entry.currentSeason = season;
+      entry.currentEpisode = watched && episode > entry.currentEpisode ? episode : entry.currentEpisode;
+      entry.lastUpdated = DateTime.now();
+      await entry.save();
+    }
+  }
+
+  List<WatchEntry> getRecentWatched({int limit = 10}) {
+    final watched = _box.values.where((e) => e.status == 'completed' || e.watchedEpisodeCount > 0).toList();
+    watched.sort((a, b) => b.lastUpdated.compareTo(a.lastUpdated));
+    return watched.take(limit).toList();
+  }
+
+  int get totalMoviesWatched =>
+      _box.values.where((e) => e.type == 'movie' && e.status == 'completed').length;
+
+  int get totalEpisodesWatched {
+    int count = 0;
+    for (final entry in _box.values) {
+      if (entry.type == 'movie') continue;
+      count += entry.watchedEpisodeCount;
+    }
+    return count;
+  }
+
+  int get totalWatchTimeMinutes {
+    int total = 0;
+    for (final entry in _box.values) {
+      if (entry.type == 'movie' && entry.status == 'completed') {
+        total += 120;
+      } else if (entry.type != 'movie') {
+        total += entry.watchedEpisodeCount * 24;
+      }
+    }
+    return total;
+  }
+
+  Map<String, int> getGenreCounts(List<WatchEntry> entries) {
+    final counts = <String, int>{};
+    for (final entry in entries) {
+      if (entry.type == 'movie') {
+        counts['Movie'] = (counts['Movie'] ?? 0) + 1;
+      } else if (entry.type == 'anime') {
+        counts['Anime'] = (counts['Anime'] ?? 0) + 1;
+      } else {
+        counts['TV Series'] = (counts['TV Series'] ?? 0) + 1;
+      }
+    }
+    return counts;
+  }
+}

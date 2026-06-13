@@ -1,0 +1,650 @@
+import 'package:flutter/material.dart';
+import 'package:fl_chart/fl_chart.dart';
+import 'package:cached_network_image/cached_network_image.dart';
+import '../../core/theme.dart';
+import '../../core/shared_widgets.dart';
+import '../../models/media_item.dart';
+import '../../models/season_detail.dart';
+import '../../models/watch_entry.dart';
+import '../../models/cast_crew.dart';
+import '../../services/tmdb_service.dart';
+import '../../services/omdb_service.dart';
+import '../../services/database_service.dart';
+import '../../core/constants.dart';
+
+class DetailScreen extends StatefulWidget {
+  final int id;
+  final String type;
+  final String title;
+
+  const DetailScreen({
+    super.key,
+    required this.id,
+    required this.type,
+    required this.title,
+  });
+
+  @override
+  State<DetailScreen> createState() => _DetailScreenState();
+}
+
+class _DetailScreenState extends State<DetailScreen> {
+  final TmdbService _tmdbService = TmdbService();
+  final OmdbService _omdbService = OmdbService();
+  final DatabaseService _dbService = DatabaseService.instance;
+
+  MediaDetail? _detail;
+  Credits? _credits;
+  List<EpisodeDetail> _episodes = [];
+  double? _imdbRating;
+  int _selectedSeason = 1;
+  int _totalSeasons = 0;
+  bool _isLoading = true;
+  String? _error;
+  WatchEntry? _watchEntry;
+  bool _isInWatchlist = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadDetail();
+  }
+
+  Future<void> _loadDetail() async {
+    setState(() { _isLoading = true; _error = null; });
+    try {
+      final detail = await _tmdbService.getDetail(widget.id, type: widget.type);
+      final credits = await _tmdbService.getCredits(widget.id, type: widget.type);
+
+      WatchEntry? existingEntry;
+      try {
+        existingEntry = _dbService.getByTmdbId(widget.id.toString());
+      } catch (_) {}
+
+      double? imdbRating;
+      if (detail.imdbId != null && detail.imdbId!.isNotEmpty) {
+        imdbRating = await _omdbService.getImdbRating(detail.imdbId!);
+      }
+
+      List<EpisodeDetail> episodes = [];
+      final totalSeasons = detail.numberOfSeasons ?? 0;
+      if (detail.isSeries && totalSeasons > 0) {
+        try {
+          final season = await _tmdbService.getSeasonDetail(widget.id, 1);
+          episodes = season.episodes;
+        } catch (_) {}
+      }
+
+      if (!mounted) return;
+      setState(() {
+        _detail = detail;
+        _credits = credits;
+        _imdbRating = imdbRating;
+        _episodes = episodes;
+        _totalSeasons = totalSeasons;
+        _isLoading = false;
+        _watchEntry = existingEntry;
+        _isInWatchlist = existingEntry != null;
+        if (existingEntry != null && existingEntry.currentSeason > 0) {
+          _selectedSeason = existingEntry.currentSeason;
+          _loadSeasonEpisodes(existingEntry.currentSeason);
+        }
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() { _isLoading = false; _error = e.toString(); });
+    }
+  }
+
+  Future<void> _loadSeasonEpisodes(int seasonNumber) async {
+    try {
+      final season = await _tmdbService.getSeasonDetail(widget.id, seasonNumber);
+      if (!mounted) return;
+      setState(() {
+        _episodes = season.episodes;
+        _selectedSeason = seasonNumber;
+      });
+    } catch (_) {}
+  }
+
+  void _toggleWatchlist() async {
+    if (_detail == null) return;
+    if (_isInWatchlist && _watchEntry != null) {
+      await _dbService.delete(_watchEntry!);
+      setState(() { _isInWatchlist = false; _watchEntry = null; });
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Removed from watchlist')),
+      );
+    } else {
+      final entry = WatchEntry(
+        tmdbId: widget.id.toString(),
+        type: widget.type,
+        title: _detail!.displayTitle,
+        posterPath: _detail!.posterPath,
+        imdbId: _detail!.imdbId,
+        imdbRating: _imdbRating ?? 0,
+        status: 'plan_to_watch',
+      );
+      await _dbService.addOrUpdate(entry);
+      setState(() { _isInWatchlist = true; _watchEntry = entry; });
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Added to watchlist')),
+      );
+    }
+  }
+
+  void _markAsWatched() async {
+    if (_detail == null) return;
+    final entry = _watchEntry ?? WatchEntry(
+      tmdbId: widget.id.toString(),
+      type: widget.type,
+      title: _detail!.displayTitle,
+      posterPath: _detail!.posterPath,
+      imdbId: _detail!.imdbId,
+      imdbRating: _imdbRating ?? 0,
+    );
+    entry.status = 'completed';
+    await _dbService.addOrUpdate(entry);
+    setState(() { _isInWatchlist = true; _watchEntry = entry; });
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Marked as watched!')),
+    );
+  }
+
+  void _toggleEpisode(int episodeNumber) async {
+    if (_watchEntry == null) {
+      if (_detail == null) return;
+      final entry = WatchEntry(
+        tmdbId: widget.id.toString(),
+        type: widget.type,
+        title: _detail!.displayTitle,
+        posterPath: _detail!.posterPath,
+        imdbId: _detail!.imdbId,
+        imdbRating: _imdbRating ?? 0,
+        status: 'watching',
+        currentSeason: _selectedSeason,
+        currentEpisode: episodeNumber,
+      );
+      await _dbService.addOrUpdate(entry);
+      setState(() { _isInWatchlist = true; _watchEntry = entry; });
+    }
+    final entry = _dbService.getByTmdbId(widget.id.toString()) ?? _watchEntry;
+    if (entry == null) return;
+    final key = 'S${_selectedSeason}E${episodeNumber}';
+    final currentlyWatched = entry.episodeWatchedMap[key] ?? false;
+    await _dbService.markEpisodeWatched(
+      widget.id.toString(), _selectedSeason, episodeNumber, !currentlyWatched,
+    );
+    final updated = _dbService.getByTmdbId(widget.id.toString());
+    if (!mounted) return;
+    setState(() { _watchEntry = updated; });
+  }
+
+  bool _isEpisodeWatched(int episodeNumber) {
+    if (_watchEntry == null) return false;
+    final key = 'S${_selectedSeason}E${episodeNumber}';
+    return _watchEntry!.episodeWatchedMap[key] ?? false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: _isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : _error != null
+              ? ErrorWidgetCustom(message: _error!, onRetry: _loadDetail)
+              : _buildContent(),
+    );
+  }
+
+  Widget _buildContent() {
+    if (_detail == null) return const SizedBox.shrink();
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildHeader(),
+          _buildActionButtons(),
+          _buildInfoSection(),
+          _buildOverview(),
+          _buildCast(),
+          if (_detail!.isSeries) _buildSeasonSelector(),
+          if (_detail!.isSeries) _buildEpisodeTracker(),
+          if (_detail!.isSeries && _episodes.length > 1) _buildSeasonChart(),
+          const SizedBox(height: 24),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHeader() {
+    return Stack(
+      children: [
+        AspectRatio(
+          aspectRatio: 16 / 9,
+          child: _detail!.backdropPath != null
+              ? CachedNetworkImage(
+                  imageUrl: '${AppConstants.backdropSizeW1280}${_detail!.backdropPath}',
+                  fit: BoxFit.cover,
+                  placeholder: (_, __) => Container(color: AppTheme.darkCard),
+                  errorWidget: (_, __, ___) => Container(color: AppTheme.darkCard),
+                )
+              : Container(color: AppTheme.darkCard),
+        ),
+        Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Colors.transparent, Colors.black, Colors.black],
+            ),
+          ),
+        ),
+        Positioned(
+          top: MediaQuery.of(context).padding.top + 8,
+          left: 8,
+          child: IconButton(
+            icon: const Icon(Icons.arrow_back, color: Colors.white),
+            onPressed: () => Navigator.pop(context),
+          ),
+        ),
+        Positioned(
+          bottom: 0,
+          left: 0,
+          right: 0,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: CachedNetworkImage(
+                    imageUrl: '${AppConstants.posterSizeW342}${_detail!.posterPath}',
+                    width: 100,
+                    height: 150,
+                    fit: BoxFit.cover,
+                    placeholder: (_, __) => Container(width: 100, height: 150, color: AppTheme.darkCard),
+                    errorWidget: (_, __, ___) => Container(width: 100, height: 150, color: AppTheme.darkCard, child: const Icon(Icons.movie)),
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        _detail!.displayTitle,
+                        style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      if (_detail!.tagline != null && _detail!.tagline!.isNotEmpty)
+                        Text(
+                          _detail!.tagline!,
+                          style: const TextStyle(color: Colors.grey, fontSize: 13, fontStyle: FontStyle.italic),
+                        ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          if (_detail!.year.isNotEmpty)
+                            Text(_detail!.year, style: const TextStyle(color: Colors.grey)),
+                          if (_detail!.year.isNotEmpty) const SizedBox(width: 12),
+                          if (_imdbRating != null)
+                            RatingBadge(rating: _imdbRating!, size: 14, color: AppTheme.imdbYellow),
+                          if (_imdbRating != null) const SizedBox(width: 8),
+                          RatingBadge(rating: _detail!.voteAverage, size: 14),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildActionButtons() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: Row(
+        children: [
+          Expanded(
+            child: ElevatedButton.icon(
+              icon: Icon(_isInWatchlist ? Icons.check : Icons.add),
+              label: Text(_isInWatchlist ? 'In Watchlist' : 'Add to Watchlist'),
+              onPressed: _toggleWatchlist,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: _isInWatchlist ? AppTheme.darkGrey : AppTheme.accentRed,
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: ElevatedButton.icon(
+              icon: const Icon(Icons.check_circle_outline),
+              label: const Text('Mark Watched'),
+              onPressed: _markAsWatched,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildInfoSection() {
+    if (_detail == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          if (_detail!.genres.isNotEmpty)
+            ..._detail!.genres.map((g) => Chip(label: Text(g.name, style: const TextStyle(fontSize: 12)))),
+          if (_detail!.runtime != null && _detail!.runtime! > 0)
+            Chip(label: Text('${_detail!.runtime} min', style: const TextStyle(fontSize: 12))),
+          if (_detail!.numberOfSeasons != null)
+            Chip(label: Text('${_detail!.numberOfSeasons} Seasons', style: const TextStyle(fontSize: 12))),
+          if (_detail!.numberOfEpisodes != null)
+            Chip(label: Text('${_detail!.numberOfEpisodes} Episodes', style: const TextStyle(fontSize: 12))),
+          if (_detail!.status != null)
+            Chip(label: Text(_detail!.status!, style: const TextStyle(fontSize: 12))),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildOverview() {
+    if (_detail == null || _detail!.overview == null || _detail!.overview!.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Overview', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 8),
+          Text(_detail!.overview!, style: const TextStyle(color: AppTheme.textSecondary, height: 1.5)),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCast() {
+    if (_credits == null || _credits!.cast.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16),
+            child: Text('Cast', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 100,
+            child: ListView.builder(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              itemCount: _credits!.cast.take(10).length,
+              itemBuilder: (context, index) {
+                final cast = _credits!.cast[index];
+                return Container(
+                  width: 80,
+                  margin: const EdgeInsets.symmetric(horizontal: 4),
+                  child: Column(
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(30),
+                        child: cast.profilePath != null
+                            ? CachedNetworkImage(
+                                imageUrl: '${AppConstants.profileSizeW185}${cast.profilePath}',
+                                width: 50, height: 50, fit: BoxFit.cover,
+                                placeholder: (_, __) => Container(width: 50, height: 50, color: AppTheme.darkGrey),
+                                errorWidget: (_, __, ___) => Container(width: 50, height: 50, color: AppTheme.darkGrey, child: const Icon(Icons.person, size: 24)),
+                              )
+                            : Container(width: 50, height: 50, color: AppTheme.darkGrey, child: const Icon(Icons.person, size: 24)),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(cast.name, style: const TextStyle(fontSize: 11), maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center),
+                      if (cast.character != null)
+                        Text(cast.character!, style: const TextStyle(fontSize: 9, color: Colors.grey), maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSeasonSelector() {
+    if (_totalSeasons <= 0) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: Row(
+        children: [
+          const Text('Season: ', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+          const SizedBox(width: 8),
+          DropdownButton<int>(
+            value: _selectedSeason <= _totalSeasons ? _selectedSeason : 1,
+            dropdownColor: AppTheme.darkCard,
+            items: List.generate(_totalSeasons, (i) {
+              final seasonNum = i + 1;
+              return DropdownMenuItem(
+                value: seasonNum,
+                child: Text('Season $seasonNum'),
+              );
+            }),
+            onChanged: (value) {
+              if (value != null) _loadSeasonEpisodes(value);
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEpisodeTracker() {
+    if (_episodes.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.all(16),
+        child: Text('No episode data available', style: TextStyle(color: Colors.grey)),
+      );
+    }
+
+    final watchedCount = _episodes.where((e) => _isEpisodeWatched(e.episodeNumber)).length;
+    final progress = _episodes.length > 0 ? watchedCount / _episodes.length : 0.0;
+
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text('Season $_selectedSeason Episodes', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+              Text('$watchedCount/${_episodes.length} watched', style: const TextStyle(color: Colors.grey)),
+            ],
+          ),
+          const SizedBox(height: 8),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(
+              value: progress,
+              backgroundColor: AppTheme.darkGrey,
+              valueColor: const AlwaysStoppedAnimation(AppTheme.accentRed),
+              minHeight: 6,
+            ),
+          ),
+          const SizedBox(height: 12),
+          ListView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: _episodes.length,
+            itemBuilder: (context, index) {
+              final episode = _episodes[index];
+              final watched = _isEpisodeWatched(episode.episodeNumber);
+              return Card(
+                margin: const EdgeInsets.symmetric(vertical: 3),
+                child: InkWell(
+                  onTap: () => _toggleEpisode(episode.episodeNumber),
+                  borderRadius: BorderRadius.circular(12),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    child: Row(
+                      children: [
+                        SizedBox(
+                          width: 30,
+                          child: Text('${episode.episodeNumber}.', style: const TextStyle(fontWeight: FontWeight.bold)),
+                        ),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                episode.name ?? 'Episode ${episode.episodeNumber}',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w500,
+                                  decoration: watched ? TextDecoration.lineThrough : null,
+                                  color: watched ? Colors.grey : Colors.white,
+                                ),
+                              ),
+                              if (episode.airDate != null && episode.airDate!.isNotEmpty)
+                                Text(episode.airDate!, style: const TextStyle(fontSize: 11, color: Colors.grey)),
+                            ],
+                          ),
+                        ),
+                        if (episode.voteAverage > 0)
+                          RatingBadge(rating: episode.voteAverage, size: 12),
+                        const SizedBox(width: 8),
+                        Icon(
+                          watched ? Icons.check_circle : Icons.radio_button_unchecked,
+                          color: watched ? AppTheme.accentRed : Colors.grey,
+                          size: 24,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSeasonChart() {
+    final chartData = _episodes
+        .where((e) => e.voteAverage > 0)
+        .toList();
+    if (chartData.isEmpty) return const SizedBox.shrink();
+
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Episode Ratings', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 200,
+            child: LineChart(
+              LineChartData(
+                gridData: FlGridData(
+                  show: true,
+                  drawVerticalLine: false,
+                  horizontalInterval: 2,
+                  getDrawingHorizontalLine: (value) => FlLine(
+                    color: AppTheme.darkGrey,
+                    strokeWidth: 1,
+                  ),
+                ),
+                titlesData: FlTitlesData(
+                  leftTitles: AxisTitles(
+                    sideTitles: SideTitles(
+                      showTitles: true,
+                      reservedSize: 32,
+                      getTitlesWidget: (value, meta) => Text(
+                        value.toStringAsFixed(0),
+                        style: const TextStyle(color: Colors.grey, fontSize: 10),
+                      ),
+                    ),
+                  ),
+                  bottomTitles: AxisTitles(
+                    sideTitles: SideTitles(
+                      showTitles: true,
+                      interval: chartData.length > 10 ? (chartData.length / 5).ceil().toDouble() : 1,
+                      getTitlesWidget: (value, meta) {
+                        final idx = value.toInt() - 1;
+                        if (idx < 0 || idx >= chartData.length) return const SizedBox.shrink();
+                        return Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Text('E${chartData[idx].episodeNumber}', style: const TextStyle(color: Colors.grey, fontSize: 9)),
+                        );
+                      },
+                    ),
+                  ),
+                  topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                  rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                ),
+                borderData: FlBorderData(show: false),
+                minX: 1,
+                maxX: chartData.length.toDouble(),
+                minY: 0,
+                maxY: 10,
+                lineBarsData: [
+                  LineChartBarData(
+                    spots: chartData.asMap().entries.map((e) => FlSpot(e.key.toDouble() + 1, e.value.voteAverage)).toList(),
+                    isCurved: true,
+                    color: AppTheme.accentRed,
+                    barWidth: 3,
+                    isStrokeCapRound: true,
+                    dotData: FlDotData(
+                      show: true,
+                      getDotPainter: (spot, percent, barData, index) => FlDotCirclePainter(
+                        radius: 4,
+                        color: AppTheme.accentRed,
+                        strokeWidth: 2,
+                        strokeColor: Colors.white,
+                      ),
+                    ),
+                    belowBarData: BarAreaData(
+                      show: true,
+                      color: AppTheme.accentRed.withValues(alpha: 0.15),
+                    ),
+                  ),
+                ],
+                lineTouchData: LineTouchData(
+                  touchTooltipData: LineTouchTooltipData(
+                    getTooltipItems: (touchedSpots) => touchedSpots.map((spot) {
+                      final idx = spot.spotIndex;
+                      if (idx >= chartData.length) return null;
+                      return LineTooltipItem(
+                        'E${chartData[idx].episodeNumber}: ${spot.y.toStringAsFixed(1)}',
+                        const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                      );
+                    }).toList(),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

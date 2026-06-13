@@ -1,0 +1,9 @@
+name = "watchlog-proxy"
+main = "index.js"
+compatibility_date = "2024-03-01"
+
+[vars]
+# These are defined as secrets via `npx wrangler secret put`
+# TMDB_API_KEY = ""
+# OMDB_API_KEY = ""
+
