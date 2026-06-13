@@ -27,21 +27,18 @@ class MediaPoster extends StatelessWidget {
 
     return GestureDetector(
       onTap: onTap,
-      child: Hero(
-        tag: posterPath ?? '',
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(borderRadius),
-          child: url != null
-              ? CachedNetworkImage(
-                  imageUrl: url,
-                  width: width,
-                  height: height,
-                  fit: BoxFit.cover,
-                  placeholder: (_, __) => _buildPlaceholder(),
-                  errorWidget: (_, __, ___) => _buildError(),
-                )
-              : _buildError(),
-        ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(borderRadius),
+        child: url != null
+            ? CachedNetworkImage(
+                imageUrl: url,
+                width: width,
+                height: height,
+                fit: BoxFit.cover,
+                placeholder: (_, __) => _buildPlaceholder(),
+                errorWidget: (_, __, ___) => _buildError(),
+              )
+            : _buildError(),
       ),
     );
   }

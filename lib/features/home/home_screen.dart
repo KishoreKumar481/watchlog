@@ -161,7 +161,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     MediaPoster(
                       posterPath: item.posterPath,
                       width: 120,
-                      height: 170,
+                      height: 155,
                       onTap: () => _navigateToDetail(item),
                     ),
                     const SizedBox(height: 4),
