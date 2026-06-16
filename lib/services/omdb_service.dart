@@ -4,6 +4,7 @@ class OmdbService {
   final ApiClient _client = ApiClient();
 
   Future<Map<String, dynamic>> getRating(String imdbId) async {
+    // returns everything IMDB rating, vote count, Rotten Tomatoes score all together.
     if (imdbId.isEmpty) return {'imdbRating': 'N/A', 'imdbVotes': 'N/A'};
     try {
       final data = await _client.omdbGet({'i': imdbId});
@@ -14,6 +15,7 @@ class OmdbService {
   }
 
   Future<double?> getImdbRating(String imdbId) async {
+    // returns Just the Number
     if (imdbId.isEmpty) return null;
     try {
       final data = await getRating(imdbId);

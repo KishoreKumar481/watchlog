@@ -64,7 +64,7 @@ class MediaDetail {
   final double voteAverage;
   final String? releaseDate;
   final String? firstAirDate;
-  final List<Genre> genres;
+  final List<Genre> genres; 
   final int? runtime;
   final int? numberOfSeasons;
   final int? numberOfEpisodes;
@@ -102,11 +102,13 @@ class MediaDetail {
       voteAverage: (json['vote_average'] ?? 0).toDouble(),
       releaseDate: json['release_date'],
       firstAirDate: json['first_air_date'],
-      genres: (json['genres'] as List?)?.map((e) => Genre.fromJson(e)).toList() ?? [],
+      genres:
+          (json['genres'] as List?)?.map((e) => Genre.fromJson(e)).toList() ??
+          [],
       runtime: json['runtime'],
       numberOfSeasons: json['number_of_seasons'],
       numberOfEpisodes: json['number_of_episodes'],
-      imdbId: json['external_ids']?['imdb_id'] ?? json['imdb_id'],
+      imdbId: json['external_ids']?['imdb_id'] ?? json['imdb_id'], // covering two endpoints
       status: json['status'],
       tagline: json['tagline'],
     );
@@ -124,6 +126,9 @@ class MediaDetail {
 class Genre {
   final int id;
   final String name;
+
   Genre({required this.id, required this.name});
-  factory Genre.fromJson(Map<String, dynamic> json) => Genre(id: json['id'], name: json['name']);
+
+  factory Genre.fromJson(Map<String, dynamic> json) => // fromJson factory converts that raw map into a typed Dart object. Used inside MediaDetail.
+      Genre(id: json['id'], name: json['name']);
 }

@@ -51,10 +51,16 @@ class _DetailScreenState extends State<DetailScreen> {
   }
 
   Future<void> _loadDetail() async {
-    setState(() { _isLoading = true; _error = null; });
+    setState(() {
+      _isLoading = true;
+      _error = null;
+    });
     try {
       final detail = await _tmdbService.getDetail(widget.id, type: widget.type);
-      final credits = await _tmdbService.getCredits(widget.id, type: widget.type);
+      final credits = await _tmdbService.getCredits(
+        widget.id,
+        type: widget.type,
+      );
 
       WatchEntry? existingEntry;
       try {
@@ -63,7 +69,9 @@ class _DetailScreenState extends State<DetailScreen> {
 
       double? imdbRating;
       if (detail.imdbId != null && detail.imdbId!.isNotEmpty) {
-        imdbRating = await _omdbService.getImdbRating(detail.imdbId!);
+        imdbRating = await _omdbService.getImdbRating(
+          detail.imdbId!,
+        ); // imdbId came from tmdb which has other ids like imdb in external_ids
       }
 
       List<EpisodeDetail> episodes = [];
@@ -92,13 +100,19 @@ class _DetailScreenState extends State<DetailScreen> {
       });
     } catch (e) {
       if (!mounted) return;
-      setState(() { _isLoading = false; _error = e.toString(); });
+      setState(() {
+        _isLoading = false;
+        _error = e.toString();
+      });
     }
   }
 
   Future<void> _loadSeasonEpisodes(int seasonNumber) async {
     try {
-      final season = await _tmdbService.getSeasonDetail(widget.id, seasonNumber);
+      final season = await _tmdbService.getSeasonDetail(
+        widget.id,
+        seasonNumber,
+      );
       if (!mounted) return;
       setState(() {
         _episodes = season.episodes;
@@ -111,11 +125,14 @@ class _DetailScreenState extends State<DetailScreen> {
     if (_detail == null) return;
     if (_isInWatchlist && _watchEntry != null) {
       await _dbService.delete(_watchEntry!);
-      setState(() { _isInWatchlist = false; _watchEntry = null; });
+      setState(() {
+        _isInWatchlist = false;
+        _watchEntry = null;
+      });
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Removed from watchlist')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Removed from watchlist')));
     } else {
       final entry = WatchEntry(
         tmdbId: widget.id.toString(),
@@ -127,31 +144,39 @@ class _DetailScreenState extends State<DetailScreen> {
         status: 'plan_to_watch',
       );
       await _dbService.addOrUpdate(entry);
-      setState(() { _isInWatchlist = true; _watchEntry = entry; });
+      setState(() {
+        _isInWatchlist = true;
+        _watchEntry = entry;
+      });
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Added to watchlist')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Added to watchlist')));
     }
   }
 
   void _markAsWatched() async {
     if (_detail == null) return;
-    final entry = _watchEntry ?? WatchEntry(
-      tmdbId: widget.id.toString(),
-      type: widget.type,
-      title: _detail!.displayTitle,
-      posterPath: _detail!.posterPath,
-      imdbId: _detail!.imdbId,
-      imdbRating: _imdbRating ?? 0,
-    );
+    final entry =
+        _watchEntry ??
+        WatchEntry(
+          tmdbId: widget.id.toString(),
+          type: widget.type,
+          title: _detail!.displayTitle,
+          posterPath: _detail!.posterPath,
+          imdbId: _detail!.imdbId,
+          imdbRating: _imdbRating ?? 0,
+        );
     entry.status = 'completed';
     await _dbService.addOrUpdate(entry);
-    setState(() { _isInWatchlist = true; _watchEntry = entry; });
+    setState(() {
+      _isInWatchlist = true;
+      _watchEntry = entry;
+    });
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Marked as watched!')),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('Marked as watched!')));
   }
 
   void _toggleEpisode(int episodeNumber) async {
@@ -169,18 +194,26 @@ class _DetailScreenState extends State<DetailScreen> {
         currentEpisode: episodeNumber,
       );
       await _dbService.addOrUpdate(entry);
-      setState(() { _isInWatchlist = true; _watchEntry = entry; });
+      setState(() {
+        _isInWatchlist = true;
+        _watchEntry = entry;
+      });
     }
     final entry = _dbService.getByTmdbId(widget.id.toString()) ?? _watchEntry;
     if (entry == null) return;
     final key = 'S${_selectedSeason}E${episodeNumber}';
     final currentlyWatched = entry.episodeWatchedMap[key] ?? false;
     await _dbService.markEpisodeWatched(
-      widget.id.toString(), _selectedSeason, episodeNumber, !currentlyWatched,
+      widget.id.toString(),
+      _selectedSeason,
+      episodeNumber,
+      !currentlyWatched,
     );
     final updated = _dbService.getByTmdbId(widget.id.toString());
     if (!mounted) return;
-    setState(() { _watchEntry = updated; });
+    setState(() {
+      _watchEntry = updated;
+    });
   }
 
   bool _isEpisodeWatched(int episodeNumber) {
@@ -195,8 +228,8 @@ class _DetailScreenState extends State<DetailScreen> {
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
-              ? ErrorWidgetCustom(message: _error!, onRetry: _loadDetail)
-              : _buildContent(),
+          ? ErrorWidgetCustom(message: _error!, onRetry: _loadDetail)
+          : _buildContent(),
     );
   }
 
@@ -227,10 +260,12 @@ class _DetailScreenState extends State<DetailScreen> {
           aspectRatio: 16 / 9,
           child: _detail!.backdropPath != null
               ? CachedNetworkImage(
-                  imageUrl: '${AppConstants.backdropSizeW1280}${_detail!.backdropPath}',
+                  imageUrl:
+                      '${AppConstants.backdropSizeW1280}${_detail!.backdropPath}',
                   fit: BoxFit.cover,
                   placeholder: (_, __) => Container(color: AppTheme.darkCard),
-                  errorWidget: (_, __, ___) => Container(color: AppTheme.darkCard),
+                  errorWidget: (_, __, ___) =>
+                      Container(color: AppTheme.darkCard),
                 )
               : Container(color: AppTheme.darkCard),
         ),
@@ -244,7 +279,7 @@ class _DetailScreenState extends State<DetailScreen> {
           ),
         ),
         Positioned(
-          top: MediaQuery.of(context).padding.top + 8,
+          top: MediaQuery.of(context).padding.top - 15,
           left: 8,
           child: IconButton(
             icon: const Icon(Icons.arrow_back, color: Colors.white),
@@ -263,14 +298,25 @@ class _DetailScreenState extends State<DetailScreen> {
                 ClipRRect(
                   borderRadius: BorderRadius.circular(8),
                   child: CachedNetworkImage(
-                    imageUrl: '${AppConstants.posterSizeW342}${_detail!.posterPath}',
+                    imageUrl:
+                        '${AppConstants.posterSizeW342}${_detail!.posterPath}',
                     width: 100,
                     height: 150,
                     fit: BoxFit.cover,
-                    placeholder: (_, __) => Container(width: 100, height: 150, color: AppTheme.darkCard),
-                    errorWidget: (_, __, ___) => Container(width: 100, height: 150, color: AppTheme.darkCard, child: const Icon(Icons.movie)),
+                    placeholder: (_, __) => Container(
+                      width: 100,
+                      height: 150,
+                      color: AppTheme.darkCard,
+                    ),
+                    errorWidget: (_, __, ___) => Container(
+                      width: 100,
+                      height: 150,
+                      color: AppTheme.darkCard,
+                      child: const Icon(Icons.movie),
+                    ),
                   ),
                 ),
+                // Right: Title + Tagline + Year + Ratings
                 const SizedBox(width: 16),
                 Expanded(
                   child: Column(
@@ -278,23 +324,40 @@ class _DetailScreenState extends State<DetailScreen> {
                     children: [
                       Text(
                         _detail!.displayTitle,
-                        style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 22,
+                          fontWeight: FontWeight.bold,
+                        ),
                         maxLines: 3,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      if (_detail!.tagline != null && _detail!.tagline!.isNotEmpty)
+                      if (_detail!.tagline != null &&
+                          _detail!.tagline!.isNotEmpty)
                         Text(
                           _detail!.tagline!,
-                          style: const TextStyle(color: Colors.grey, fontSize: 13, fontStyle: FontStyle.italic),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 13,
+                            fontStyle: FontStyle.italic,
+                          ),
                         ),
                       const SizedBox(height: 8),
                       Row(
                         children: [
                           if (_detail!.year.isNotEmpty)
-                            Text(_detail!.year, style: const TextStyle(color: Colors.grey)),
-                          if (_detail!.year.isNotEmpty) const SizedBox(width: 12),
+                            Text(
+                              _detail!.year,
+                              style: const TextStyle(color: Colors.white),
+                            ),
+                          if (_detail!.year.isNotEmpty)
+                            const SizedBox(width: 12),
                           if (_imdbRating != null)
-                            RatingBadge(rating: _imdbRating!, size: 14, color: AppTheme.imdbYellow),
+                            RatingBadge(
+                              rating: _imdbRating!,
+                              size: 14,
+                              color: AppTheme.imdbYellow,
+                            ),
                           if (_imdbRating != null) const SizedBox(width: 8),
                           RatingBadge(rating: _detail!.voteAverage, size: 14),
                         ],
@@ -321,7 +384,9 @@ class _DetailScreenState extends State<DetailScreen> {
               label: Text(_isInWatchlist ? 'In Watchlist' : 'Add to Watchlist'),
               onPressed: _toggleWatchlist,
               style: ElevatedButton.styleFrom(
-                backgroundColor: _isInWatchlist ? AppTheme.darkGrey : AppTheme.accentRed,
+                backgroundColor: _isInWatchlist
+                    ? AppTheme.darkGrey
+                    : AppTheme.accentRed,
               ),
             ),
           ),
@@ -347,22 +412,48 @@ class _DetailScreenState extends State<DetailScreen> {
         runSpacing: 8,
         children: [
           if (_detail!.genres.isNotEmpty)
-            ..._detail!.genres.map((g) => Chip(label: Text(g.name, style: const TextStyle(fontSize: 12)))),
+            ..._detail!.genres.map(
+              (g) => Chip(
+                label: Text(g.name, style: const TextStyle(fontSize: 12)),
+              ),
+            ),
           if (_detail!.runtime != null && _detail!.runtime! > 0)
-            Chip(label: Text('${_detail!.runtime} min', style: const TextStyle(fontSize: 12))),
+            Chip(
+              label: Text(
+                '${_detail!.runtime} min',
+                style: const TextStyle(fontSize: 12),
+              ),
+            ),
           if (_detail!.numberOfSeasons != null)
-            Chip(label: Text('${_detail!.numberOfSeasons} Seasons', style: const TextStyle(fontSize: 12))),
+            Chip(
+              label: Text(
+                '${_detail!.numberOfSeasons} Seasons',
+                style: const TextStyle(fontSize: 12),
+              ),
+            ),
           if (_detail!.numberOfEpisodes != null)
-            Chip(label: Text('${_detail!.numberOfEpisodes} Episodes', style: const TextStyle(fontSize: 12))),
+            Chip(
+              label: Text(
+                '${_detail!.numberOfEpisodes} Episodes',
+                style: const TextStyle(fontSize: 12),
+              ),
+            ),
           if (_detail!.status != null)
-            Chip(label: Text(_detail!.status!, style: const TextStyle(fontSize: 12))),
+            Chip(
+              label: Text(
+                _detail!.status!,
+                style: const TextStyle(fontSize: 12),
+              ),
+            ),
         ],
       ),
     );
   }
 
   Widget _buildOverview() {
-    if (_detail == null || _detail!.overview == null || _detail!.overview!.isEmpty) {
+    if (_detail == null ||
+        _detail!.overview == null ||
+        _detail!.overview!.isEmpty) {
       return const SizedBox.shrink();
     }
     return Padding(
@@ -370,16 +461,23 @@ class _DetailScreenState extends State<DetailScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Overview', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+          const Text(
+            'Overview',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          ),
           const SizedBox(height: 8),
-          Text(_detail!.overview!, style: const TextStyle(color: AppTheme.textSecondary, height: 1.5)),
+          Text(
+            _detail!.overview!,
+            style: const TextStyle(color: AppTheme.textSecondary, height: 1.5),
+          ),
         ],
       ),
     );
   }
 
   Widget _buildCast() {
-    if (_credits == null || _credits!.cast.isEmpty) return const SizedBox.shrink();
+    if (_credits == null || _credits!.cast.isEmpty)
+      return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Column(
@@ -387,7 +485,10 @@ class _DetailScreenState extends State<DetailScreen> {
         children: [
           const Padding(
             padding: EdgeInsets.symmetric(horizontal: 16),
-            child: Text('Cast', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            child: Text(
+              'Cast',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
           ),
           const SizedBox(height: 8),
           SizedBox(
@@ -407,17 +508,49 @@ class _DetailScreenState extends State<DetailScreen> {
                         borderRadius: BorderRadius.circular(30),
                         child: cast.profilePath != null
                             ? CachedNetworkImage(
-                                imageUrl: '${AppConstants.profileSizeW185}${cast.profilePath}',
-                                width: 50, height: 50, fit: BoxFit.cover,
-                                placeholder: (_, __) => Container(width: 50, height: 50, color: AppTheme.darkGrey),
-                                errorWidget: (_, __, ___) => Container(width: 50, height: 50, color: AppTheme.darkGrey, child: const Icon(Icons.person, size: 24)),
+                                imageUrl:
+                                    '${AppConstants.profileSizeW185}${cast.profilePath}',
+                                width: 50,
+                                height: 50,
+                                fit: BoxFit.cover,
+                                placeholder: (_, __) => Container(
+                                  width: 50,
+                                  height: 50,
+                                  color: AppTheme.darkGrey,
+                                ),
+                                errorWidget: (_, __, ___) => Container(
+                                  width: 50,
+                                  height: 50,
+                                  color: AppTheme.darkGrey,
+                                  child: const Icon(Icons.person, size: 24),
+                                ),
                               )
-                            : Container(width: 50, height: 50, color: AppTheme.darkGrey, child: const Icon(Icons.person, size: 24)),
+                            : Container(
+                                width: 50,
+                                height: 50,
+                                color: AppTheme.darkGrey,
+                                child: const Icon(Icons.person, size: 24),
+                              ),
                       ),
                       const SizedBox(height: 4),
-                      Text(cast.name, style: const TextStyle(fontSize: 11), maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center),
+                      Text(
+                        cast.name,
+                        style: const TextStyle(fontSize: 11),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                      ),
                       if (cast.character != null)
-                        Text(cast.character!, style: const TextStyle(fontSize: 9, color: Colors.grey), maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center),
+                        Text(
+                          cast.character!,
+                          style: const TextStyle(
+                            fontSize: 9,
+                            color: Colors.grey,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                        ),
                     ],
                   ),
                 );
@@ -435,7 +568,10 @@ class _DetailScreenState extends State<DetailScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Row(
         children: [
-          const Text('Season: ', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+          const Text(
+            'Season: ',
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+          ),
           const SizedBox(width: 8),
           DropdownButton<int>(
             value: _selectedSeason <= _totalSeasons ? _selectedSeason : 1,
@@ -460,12 +596,19 @@ class _DetailScreenState extends State<DetailScreen> {
     if (_episodes.isEmpty) {
       return const Padding(
         padding: EdgeInsets.all(16),
-        child: Text('No episode data available', style: TextStyle(color: Colors.grey)),
+        child: Text(
+          'No episode data available',
+          style: TextStyle(color: Colors.grey),
+        ),
       );
     }
 
-    final watchedCount = _episodes.where((e) => _isEpisodeWatched(e.episodeNumber)).length;
-    final progress = _episodes.length > 0 ? watchedCount / _episodes.length : 0.0;
+    final watchedCount = _episodes
+        .where((e) => _isEpisodeWatched(e.episodeNumber))
+        .length;
+    final progress = _episodes.length > 0
+        ? watchedCount / _episodes.length
+        : 0.0;
 
     return Padding(
       padding: const EdgeInsets.all(16),
@@ -475,8 +618,17 @@ class _DetailScreenState extends State<DetailScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Season $_selectedSeason Episodes', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-              Text('$watchedCount/${_episodes.length} watched', style: const TextStyle(color: Colors.grey)),
+              Text(
+                'Season $_selectedSeason Episodes',
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              Text(
+                '$watchedCount/${_episodes.length} watched',
+                style: const TextStyle(color: Colors.grey),
+              ),
             ],
           ),
           const SizedBox(height: 8),
@@ -503,27 +655,43 @@ class _DetailScreenState extends State<DetailScreen> {
                   onTap: () => _toggleEpisode(episode.episodeNumber),
                   borderRadius: BorderRadius.circular(12),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
                     child: Row(
                       children: [
                         SizedBox(
                           width: 30,
-                          child: Text('${episode.episodeNumber}.', style: const TextStyle(fontWeight: FontWeight.bold)),
+                          child: Text(
+                            '${episode.episodeNumber}.',
+                            style: const TextStyle(fontWeight: FontWeight.bold),
+                          ),
                         ),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                episode.name ?? 'Episode ${episode.episodeNumber}',
+                                episode.name ??
+                                    'Episode ${episode.episodeNumber}',
                                 style: TextStyle(
                                   fontWeight: FontWeight.w500,
-                                  decoration: watched ? TextDecoration.lineThrough : null,
+                                  decoration: watched
+                                      ? TextDecoration.lineThrough
+                                      : null,
                                   color: watched ? Colors.grey : Colors.white,
                                 ),
                               ),
-                              if (episode.airDate != null && episode.airDate!.isNotEmpty)
-                                Text(episode.airDate!, style: const TextStyle(fontSize: 11, color: Colors.grey)),
+                              if (episode.airDate != null &&
+                                  episode.airDate!.isNotEmpty)
+                                Text(
+                                  episode.airDate!,
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    color: Colors.grey,
+                                  ),
+                                ),
                             ],
                           ),
                         ),
@@ -531,7 +699,9 @@ class _DetailScreenState extends State<DetailScreen> {
                           RatingBadge(rating: episode.voteAverage, size: 12),
                         const SizedBox(width: 8),
                         Icon(
-                          watched ? Icons.check_circle : Icons.radio_button_unchecked,
+                          watched
+                              ? Icons.check_circle
+                              : Icons.radio_button_unchecked,
                           color: watched ? AppTheme.accentRed : Colors.grey,
                           size: 24,
                         ),
@@ -548,9 +718,7 @@ class _DetailScreenState extends State<DetailScreen> {
   }
 
   Widget _buildSeasonChart() {
-    final chartData = _episodes
-        .where((e) => e.voteAverage > 0)
-        .toList();
+    final chartData = _episodes.where((e) => e.voteAverage > 0).toList();
     if (chartData.isEmpty) return const SizedBox.shrink();
 
     return Padding(
@@ -558,7 +726,10 @@ class _DetailScreenState extends State<DetailScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Episode Ratings', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+          const Text(
+            'Episode Ratings',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          ),
           const SizedBox(height: 8),
           SizedBox(
             height: 200,
@@ -568,10 +739,8 @@ class _DetailScreenState extends State<DetailScreen> {
                   show: true,
                   drawVerticalLine: false,
                   horizontalInterval: 2,
-                  getDrawingHorizontalLine: (value) => FlLine(
-                    color: AppTheme.darkGrey,
-                    strokeWidth: 1,
-                  ),
+                  getDrawingHorizontalLine: (value) =>
+                      FlLine(color: AppTheme.darkGrey, strokeWidth: 1),
                 ),
                 titlesData: FlTitlesData(
                   leftTitles: AxisTitles(
@@ -580,26 +749,42 @@ class _DetailScreenState extends State<DetailScreen> {
                       reservedSize: 32,
                       getTitlesWidget: (value, meta) => Text(
                         value.toStringAsFixed(0),
-                        style: const TextStyle(color: Colors.grey, fontSize: 10),
+                        style: const TextStyle(
+                          color: Colors.grey,
+                          fontSize: 10,
+                        ),
                       ),
                     ),
                   ),
                   bottomTitles: AxisTitles(
                     sideTitles: SideTitles(
                       showTitles: true,
-                      interval: chartData.length > 10 ? (chartData.length / 5).ceil().toDouble() : 1,
+                      interval: chartData.length > 10
+                          ? (chartData.length / 5).ceil().toDouble()
+                          : 1,
                       getTitlesWidget: (value, meta) {
                         final idx = value.toInt() - 1;
-                        if (idx < 0 || idx >= chartData.length) return const SizedBox.shrink();
+                        if (idx < 0 || idx >= chartData.length)
+                          return const SizedBox.shrink();
                         return Padding(
                           padding: const EdgeInsets.only(top: 4),
-                          child: Text('E${chartData[idx].episodeNumber}', style: const TextStyle(color: Colors.grey, fontSize: 9)),
+                          child: Text(
+                            'E${chartData[idx].episodeNumber}',
+                            style: const TextStyle(
+                              color: Colors.grey,
+                              fontSize: 9,
+                            ),
+                          ),
                         );
                       },
                     ),
                   ),
-                  topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                  rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                  topTitles: const AxisTitles(
+                    sideTitles: SideTitles(showTitles: false),
+                  ),
+                  rightTitles: const AxisTitles(
+                    sideTitles: SideTitles(showTitles: false),
+                  ),
                 ),
                 borderData: FlBorderData(show: false),
                 minX: 1,
@@ -608,19 +793,27 @@ class _DetailScreenState extends State<DetailScreen> {
                 maxY: 10,
                 lineBarsData: [
                   LineChartBarData(
-                    spots: chartData.asMap().entries.map((e) => FlSpot(e.key.toDouble() + 1, e.value.voteAverage)).toList(),
+                    spots: chartData
+                        .asMap()
+                        .entries
+                        .map(
+                          (e) =>
+                              FlSpot(e.key.toDouble() + 1, e.value.voteAverage),
+                        )
+                        .toList(),
                     isCurved: true,
                     color: AppTheme.accentRed,
                     barWidth: 3,
                     isStrokeCapRound: true,
                     dotData: FlDotData(
                       show: true,
-                      getDotPainter: (spot, percent, barData, index) => FlDotCirclePainter(
-                        radius: 4,
-                        color: AppTheme.accentRed,
-                        strokeWidth: 2,
-                        strokeColor: Colors.white,
-                      ),
+                      getDotPainter: (spot, percent, barData, index) =>
+                          FlDotCirclePainter(
+                            radius: 4,
+                            color: AppTheme.accentRed,
+                            strokeWidth: 2,
+                            strokeColor: Colors.white,
+                          ),
                     ),
                     belowBarData: BarAreaData(
                       show: true,
@@ -635,7 +828,10 @@ class _DetailScreenState extends State<DetailScreen> {
                       if (idx >= chartData.length) return null;
                       return LineTooltipItem(
                         'E${chartData[idx].episodeNumber}: ${spot.y.toStringAsFixed(1)}',
-                        const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                        const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                        ),
                       );
                     }).toList(),
                   ),

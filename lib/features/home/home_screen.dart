@@ -28,7 +28,10 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _loadData() async {
-    setState(() { _isLoading = true; _error = null; });
+    setState(() {
+      _isLoading = true;
+      _error = null;
+    });
     try {
       final results = await Future.wait([
         _tmdbService.getTrending(type: 'all', page: 1),
@@ -37,14 +40,23 @@ class _HomeScreenState extends State<HomeScreen> {
       ]);
       if (!mounted) return;
       setState(() {
-        _trending..clear()..addAll(results[0]);
-        _popularMovies..clear()..addAll(results[1]);
-        _popularTv..clear()..addAll(results[2]);
+        _trending
+          ..clear()
+          ..addAll(results[0]);
+        _popularMovies
+          ..clear()
+          ..addAll(results[1]);
+        _popularTv
+          ..clear()
+          ..addAll(results[2]);
         _isLoading = false;
       });
     } catch (e) {
       if (!mounted) return;
-      setState(() { _isLoading = false; _error = e.toString(); });
+      setState(() {
+        _isLoading = false;
+        _error = e.toString();
+      });
     }
   }
 
@@ -53,26 +65,27 @@ class _HomeScreenState extends State<HomeScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('WatchLog')),
       body: _isLoading
-          ? const LoadingShimmer()
+          ? const LoadingShimmer() // the skeleton when loading
           : _error != null
-              ? ErrorWidgetCustom(message: _error!, onRetry: _loadData)
-              : RefreshIndicator(
-                  onRefresh: _loadData,
-                  child: SingleChildScrollView(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _buildHeroBanner(),
-                        const SizedBox(height: 8),
-                        _buildSection('Trending This Week', _trending),
-                        _buildSection('Popular Movies', _popularMovies),
-                        _buildSection('Popular TV Series', _popularTv),
-                        const SizedBox(height: 24),
-                      ],
-                    ),
-                  ),
+          ? ErrorWidgetCustom(message: _error!, onRetry: _loadData)
+          : RefreshIndicator(
+              onRefresh: _loadData, // function to call when user pulls down
+              child: SingleChildScrollView(
+                physics:
+                    const AlwaysScrollableScrollPhysics(), // allows user to scroll even there is nothing. useful for pull to refresh
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildHeroBanner(),
+                    const SizedBox(height: 8),
+                    _buildSection('Trending This Week', _trending),
+                    _buildSection('Popular Movies', _popularMovies),
+                    _buildSection('Popular TV Series', _popularTv),
+                    const SizedBox(height: 24),
+                  ],
                 ),
+              ),
+            ),
     );
   }
 
@@ -82,6 +95,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return SizedBox(
       height: 240,
       child: PageView.builder(
+        // pageView is used to banner with slideshow
         itemCount: items.length,
         itemBuilder: (context, index) {
           final item = items[index];
@@ -91,9 +105,11 @@ class _HomeScreenState extends State<HomeScreen> {
               fit: StackFit.expand,
               children: [
                 CachedNetworkImage(
-                  imageUrl: '${AppConstants.backdropSizeW1280}${item.backdropPath ?? item.posterPath ?? ''}',
+                  imageUrl:
+                      '${AppConstants.backdropSizeW1280}${item.backdropPath ?? item.posterPath ?? ''}',
                   fit: BoxFit.cover,
-                  errorWidget: (_, __, ___) => Container(color: AppTheme.darkCard),
+                  errorWidget: (_, __, ___) =>
+                      Container(color: AppTheme.darkCard),
                 ),
                 Container(
                   decoration: const BoxDecoration(
@@ -113,14 +129,21 @@ class _HomeScreenState extends State<HomeScreen> {
                     children: [
                       Text(
                         item.displayTitle,
-                        style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.white),
+                        style: const TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
                       const SizedBox(height: 4),
                       Row(
                         children: [
-                          Text(item.year, style: const TextStyle(color: Colors.grey)),
+                          Text(
+                            item.year,
+                            style: const TextStyle(color: Colors.grey),
+                          ),
                           const SizedBox(width: 12),
                           RatingBadge(rating: item.voteAverage, size: 14),
                         ],
@@ -143,7 +166,10 @@ class _HomeScreenState extends State<HomeScreen> {
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          child: Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+          child: Text(
+            title,
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          ),
         ),
         SizedBox(
           height: 200,
@@ -177,9 +203,19 @@ class _HomeScreenState extends State<HomeScreen> {
                     Row(
                       children: [
                         if (item.voteAverage > 0) ...[
-                          const Icon(Icons.star, color: AppTheme.imdbYellow, size: 12),
+                          const Icon(
+                            Icons.star,
+                            color: AppTheme.imdbYellow,
+                            size: 12,
+                          ),
                           const SizedBox(width: 2),
-                          Text(item.voteAverage.toStringAsFixed(1), style: const TextStyle(fontSize: 11, color: Colors.grey)),
+                          Text(
+                            item.voteAverage.toStringAsFixed(1),
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: Colors.grey,
+                            ),
+                          ),
                         ],
                       ],
                     ),
@@ -194,7 +230,13 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _navigateToDetail(MediaItem item) {
-    final type = item.type == 'tv' || item.mediaType == 'anime' ? 'tv' : 'movie';
-    Navigator.pushNamed(context, '/detail', arguments: {'id': item.id, 'type': type, 'title': item.displayTitle});
+    final type = item.type == 'tv' || item.mediaType == 'anime'
+        ? 'tv'
+        : 'movie';
+    Navigator.pushNamed(
+      context,
+      '/detail',
+      arguments: {'id': item.id, 'type': type, 'title': item.displayTitle},
+    );
   }
 }

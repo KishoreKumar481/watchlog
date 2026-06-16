@@ -1,5 +1,6 @@
 import 'package:hive/hive.dart';
 
+// Projects notes / 1. watchlog / 5. watch_entry
 class WatchEntry extends HiveObject {
   String tmdbId;
   String type;
@@ -27,53 +28,56 @@ class WatchEntry extends HiveObject {
     Map<String, bool>? episodeWatchedMap,
     DateTime? dateAdded,
     DateTime? lastUpdated,
-  })  : episodeWatchedMap = episodeWatchedMap ?? {},
-        dateAdded = dateAdded ?? DateTime.now(),
-        lastUpdated = lastUpdated ?? DateTime.now();
+  }) : episodeWatchedMap = episodeWatchedMap ?? {},
+       dateAdded = dateAdded ?? DateTime.now(),
+       lastUpdated = lastUpdated ?? DateTime.now();
 
   int get watchedEpisodeCount =>
       episodeWatchedMap.values.where((v) => v).length;
 
   String get progressText {
-    if (type == 'movie') return status == 'completed' ? 'Watched' : 'Not Watched';
+    if (type == 'movie')
+      return status == 'completed' ? 'Watched' : 'Not Watched';
     if (currentEpisode > 0) {
       return 'S${currentSeason}E${currentEpisode}';
     }
-    return status;
+    return status; // for series only plan_to_watch is defined, dropped and watching is defined somewhere like tracke or detail screen
   }
 
   Map<String, dynamic> toJson() => {
-        'tmdbId': tmdbId,
-        'type': type,
-        'title': title,
-        'posterPath': posterPath,
-        'imdbId': imdbId,
-        'imdbRating': imdbRating,
-        'status': status,
-        'currentSeason': currentSeason,
-        'currentEpisode': currentEpisode,
-        'episodeWatchedMap': episodeWatchedMap,
-        'dateAdded': dateAdded.toIso8601String(),
-        'lastUpdated': lastUpdated.toIso8601String(),
-      };
+    // Converts the object into a plain Map for **export** (e.g. CSV export, sharing).
+    'tmdbId': tmdbId,
+    'type': type,
+    'title': title,
+    'posterPath': posterPath,
+    'imdbId': imdbId,
+    'imdbRating': imdbRating,
+    'status': status,
+    'currentSeason': currentSeason,
+    'currentEpisode': currentEpisode,
+    'episodeWatchedMap': episodeWatchedMap,
+    'dateAdded': dateAdded.toIso8601String(),
+    'lastUpdated': lastUpdated.toIso8601String(),
+  };
 
   factory WatchEntry.fromJson(Map<String, dynamic> json) => WatchEntry(
-        tmdbId: json['tmdbId'].toString(),
-        type: json['type'] ?? 'movie',
-        title: json['title'] ?? '',
-        posterPath: json['posterPath'],
-        imdbId: json['imdbId'],
-        imdbRating: (json['imdbRating'] ?? 0).toDouble(),
-        status: json['status'] ?? 'plan_to_watch',
-        currentSeason: json['currentSeason'] ?? 1,
-        currentEpisode: json['currentEpisode'] ?? 0,
-        episodeWatchedMap: (json['episodeWatchedMap'] as Map?)?.map(
-              (k, v) => MapEntry(k.toString(), v as bool),
-            ) ??
-            {},
-        dateAdded: DateTime.tryParse(json['dateAdded'] ?? '') ?? DateTime.now(),
-        lastUpdated: DateTime.tryParse(json['lastUpdated'] ?? '') ?? DateTime.now(),
-      );
+    tmdbId: json['tmdbId'].toString(),
+    type: json['type'] ?? 'movie',
+    title: json['title'] ?? '',
+    posterPath: json['posterPath'],
+    imdbId: json['imdbId'],
+    imdbRating: (json['imdbRating'] ?? 0).toDouble(),
+    status: json['status'] ?? 'plan_to_watch',
+    currentSeason: json['currentSeason'] ?? 1,
+    currentEpisode: json['currentEpisode'] ?? 0,
+    episodeWatchedMap:
+        (json['episodeWatchedMap'] as Map?)?.map(
+          (k, v) => MapEntry(k.toString(), v as bool),
+        ) ??
+        {},
+    dateAdded: DateTime.tryParse(json['dateAdded'] ?? '') ?? DateTime.now(),
+    lastUpdated: DateTime.tryParse(json['lastUpdated'] ?? '') ?? DateTime.now(),
+  );
 }
 
 class WatchEntryAdapter extends TypeAdapter<WatchEntry> {
@@ -92,7 +96,9 @@ class WatchEntryAdapter extends TypeAdapter<WatchEntry> {
       status: reader.readString(),
       currentSeason: reader.readInt(),
       currentEpisode: reader.readInt(),
-      episodeWatchedMap: reader.readMap().map((k, v) => MapEntry(k as String, v as bool)),
+      episodeWatchedMap: reader.readMap().map(
+        (k, v) => MapEntry(k as String, v as bool),
+      ),
       dateAdded: DateTime.fromMillisecondsSinceEpoch(reader.readInt()),
       lastUpdated: DateTime.fromMillisecondsSinceEpoch(reader.readInt()),
     );

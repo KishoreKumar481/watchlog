@@ -8,6 +8,8 @@
  * in .env and all requests are proxied here.
  */
 
+// Projects notes / 1. watchlog / 3. worker - index.js
+
 const TMDB_BASE = 'https://api.themoviedb.org/3';
 const OMDB_BASE = 'https://www.omdbapi.com';
 

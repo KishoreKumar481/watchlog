@@ -6,20 +6,26 @@ class DatabaseService {
   static DatabaseService? _instance;
   late Box<WatchEntry> _box;
 
-  DatabaseService._();
+  DatabaseService._(); // private constructor — nobody can call DatabaseService() directly
 
   static Future<DatabaseService> init() async {
-    if (_instance != null) return _instance!;
-    await Hive.initFlutter();
-    Hive.registerAdapter(WatchEntryAdapter());
-    _instance = DatabaseService._();
-    _instance!._box = await Hive.openBox<WatchEntry>(_boxName);
+    if (_instance != null) return _instance!; // already initialized → return it
+    await Hive.initFlutter(); // setup Hive for Flutter
+    Hive.registerAdapter(
+      WatchEntryAdapter(),
+    ); // teach Hive how to read/write WatchEntry
+    _instance = DatabaseService._(); // create the single instance
+    _instance!._box = await Hive.openBox<WatchEntry>(
+      _boxName,
+    ); // open the database file
     return _instance!;
   }
 
   static DatabaseService get instance {
     if (_instance == null) {
-      throw Exception('DatabaseService not initialized. Call DatabaseService.init() first.');
+      throw Exception(
+        'DatabaseService not initialized. Call DatabaseService.init() first.',
+      );
     }
     return _instance!;
   }
@@ -68,26 +74,36 @@ class DatabaseService {
     }
   }
 
-  Future<void> markEpisodeWatched(String tmdbId, int season, int episode, bool watched) async {
+  Future<void> markEpisodeWatched(
+    String tmdbId,
+    int season,
+    int episode,
+    bool watched,
+  ) async {
     final entry = getByTmdbId(tmdbId);
     if (entry != null) {
       final key = 'S${season}E$episode';
       entry.episodeWatchedMap[key] = watched;
       entry.currentSeason = season;
-      entry.currentEpisode = watched && episode > entry.currentEpisode ? episode : entry.currentEpisode;
+      entry.currentEpisode = watched && episode > entry.currentEpisode
+          ? episode
+          : entry.currentEpisode;
       entry.lastUpdated = DateTime.now();
       await entry.save();
     }
   }
 
   List<WatchEntry> getRecentWatched({int limit = 10}) {
-    final watched = _box.values.where((e) => e.status == 'completed' || e.watchedEpisodeCount > 0).toList();
+    final watched = _box.values
+        .where((e) => e.status == 'completed' || e.watchedEpisodeCount > 0)
+        .toList();
     watched.sort((a, b) => b.lastUpdated.compareTo(a.lastUpdated));
     return watched.take(limit).toList();
   }
 
-  int get totalMoviesWatched =>
-      _box.values.where((e) => e.type == 'movie' && e.status == 'completed').length;
+  int get totalMoviesWatched => _box.values
+      .where((e) => e.type == 'movie' && e.status == 'completed')
+      .length;
 
   int get totalEpisodesWatched {
     int count = 0;

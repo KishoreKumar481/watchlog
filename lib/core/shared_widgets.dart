@@ -47,7 +47,11 @@ class MediaPoster extends StatelessWidget {
     return Shimmer.fromColors(
       baseColor: const Color(0xFF2A2A2A),
       highlightColor: const Color(0xFF3A3A3A),
-      child: Container(width: width, height: height, color: const Color(0xFF2A2A2A)),
+      child: Container(
+        width: width,
+        height: height,
+        color: const Color(0xFF2A2A2A),
+      ),
     );
   }
 
@@ -66,7 +70,12 @@ class RatingBadge extends StatelessWidget {
   final double size;
   final Color? color;
 
-  const RatingBadge({super.key, required this.rating, this.size = 16, this.color});
+  const RatingBadge({
+    super.key,
+    required this.rating,
+    this.size = 16,
+    this.color,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -84,7 +93,11 @@ class RatingBadge extends StatelessWidget {
           const SizedBox(width: 4),
           Text(
             rating.toStringAsFixed(1),
-            style: TextStyle(color: Colors.white, fontSize: size * 0.85, fontWeight: FontWeight.bold),
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: size * 0.85,
+              fontWeight: FontWeight.bold,
+            ),
           ),
         ],
       ),
@@ -110,8 +123,9 @@ class LoadingShimmer extends StatelessWidget {
       baseColor: const Color(0xFF2A2A2A),
       highlightColor: const Color(0xFF3A3A3A),
       child: GridView.builder(
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
+        shrinkWrap: true, // grid takes only the height it needs
+        physics:
+            const NeverScrollableScrollPhysics(), // parent handles scrolling, not this grid
         padding: const EdgeInsets.all(16),
         gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: 3,
@@ -119,10 +133,17 @@ class LoadingShimmer extends StatelessWidget {
           crossAxisSpacing: 8,
           mainAxisSpacing: 8,
         ),
-        itemCount: itemCount,
+        itemCount: itemCount, // how many fake cards to show
         itemBuilder: (_, __) => Column(
+          // _ and __ means you don't need index or context
           children: [
-            Container(height: itemHeight, decoration: BoxDecoration(color: Colors.grey[300], borderRadius: BorderRadius.circular(8))),
+            Container(
+              height: itemHeight,
+              decoration: BoxDecoration(
+                color: Colors.grey[300],
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ),
             const SizedBox(height: 8),
             Container(height: 12, color: Colors.grey[300]),
           ],
@@ -136,7 +157,11 @@ class ErrorWidgetCustom extends StatelessWidget {
   final String message;
   final VoidCallback? onRetry;
 
-  const ErrorWidgetCustom({super.key, this.message = 'Something went wrong', this.onRetry});
+  const ErrorWidgetCustom({
+    super.key,
+    this.message = 'Something went wrong',
+    this.onRetry,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -148,7 +173,11 @@ class ErrorWidgetCustom extends StatelessWidget {
           children: [
             const Icon(Icons.error_outline, color: Colors.grey, size: 64),
             const SizedBox(height: 16),
-            Text(message, style: const TextStyle(color: Colors.grey), textAlign: TextAlign.center),
+            Text(
+              message,
+              style: const TextStyle(color: Colors.grey),
+              textAlign: TextAlign.center,
+            ),
             if (onRetry != null) ...[
               const SizedBox(height: 16),
               ElevatedButton(onPressed: onRetry, child: const Text('Retry')),
@@ -164,15 +193,25 @@ class StatusDropdown extends StatelessWidget {
   final String? value;
   final ValueChanged<String?> onChanged;
 
-  const StatusDropdown({super.key, required this.value, required this.onChanged});
+  const StatusDropdown({
+    super.key,
+    required this.value,
+    required this.onChanged,
+  });
 
   @override
   Widget build(BuildContext context) {
     return DropdownButtonFormField<String>(
       initialValue: value,
-      decoration: const InputDecoration(labelText: 'Status', contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8)),
+      decoration: const InputDecoration(
+        labelText: 'Status',
+        contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      ),
       items: List.generate(AppConstants.statusValues.length, (i) {
-        return DropdownMenuItem(value: AppConstants.statusValues[i], child: Text(AppConstants.statusLabels[i]));
+        return DropdownMenuItem(
+          value: AppConstants.statusValues[i],
+          child: Text(AppConstants.statusLabels[i]),
+        );
       }),
       onChanged: onChanged,
       dropdownColor: const Color(0xFF1E1E1E),

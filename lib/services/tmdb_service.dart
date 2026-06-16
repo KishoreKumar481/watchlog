@@ -7,21 +7,33 @@ import '../core/constants.dart';
 class TmdbService {
   final ApiClient _client = ApiClient();
 
-  Future<List<MediaItem>> getTrending({String type = 'all', int page = 1}) async {
+  Future<List<MediaItem>> getTrending({
+    String type = 'all',
+    int page = 1,
+  }) async {
     final mediaType = type == 'all' ? 'all' : type;
-    final data = await _client.tmdbGet('/trending/$mediaType/week', params: {'page': page});
+    final data = await _client.tmdbGet(
+      '/trending/$mediaType/week',
+      params: {'page': page},
+    );
     final results = data['results'] as List? ?? [];
     return results.map((e) => MediaItem.fromJson(e)).toList();
   }
 
-  Future<List<MediaItem>> getPopular({String type = 'movie', int page = 1}) async {
+  Future<List<MediaItem>> getPopular({
+    String type = 'movie',
+    int page = 1,
+  }) async {
     final endpoint = type == 'tv' ? '/tv/popular' : '/movie/popular';
     final data = await _client.tmdbGet(endpoint, params: {'page': page});
     final results = data['results'] as List? ?? [];
     return results.map((e) => MediaItem.fromJson(e)).toList();
   }
 
-  Future<List<MediaItem>> getTopRated({String type = 'movie', int page = 1}) async {
+  Future<List<MediaItem>> getTopRated({
+    String type = 'movie',
+    int page = 1,
+  }) async {
     final endpoint = type == 'tv' ? '/tv/top_rated' : '/movie/top_rated';
     final data = await _client.tmdbGet(endpoint, params: {'page': page});
     final results = data['results'] as List? ?? [];
@@ -46,14 +58,20 @@ class TmdbService {
       }).toList();
     }
 
-    final data = await _client.tmdbGet('/search/$_searchEndpoint(type)', params: params);
+    final data = await _client.tmdbGet(
+      '/search/${_searchEndpoint(type)}',
+      params: params,
+    );
     final results = data['results'] as List? ?? [];
     return results.map((e) => MediaItem.fromJson(e)).toList();
   }
 
   Future<MediaDetail> getDetail(int id, {String type = 'movie'}) async {
     final endpoint = type == 'tv' || type == 'anime' ? '/tv/$id' : '/movie/$id';
-    final data = await _client.tmdbGet(endpoint, params: {'append_to_response': 'external_ids'});
+    final data = await _client.tmdbGet(
+      endpoint,
+      params: {'append_to_response': 'external_ids'},
+    );
     return MediaDetail.fromJson(data, type: type);
   }
 

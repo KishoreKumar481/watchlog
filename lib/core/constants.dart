@@ -7,22 +7,31 @@ class AppConstants {
   static const String backdropSizeW780 = '$tmdbImageBase/w780';
   static const String profileSizeW185 = '$tmdbImageBase/w185';
 
-  static const Duration searchDebounce = Duration(milliseconds: 300);
+  static const Duration searchDebounce = Duration(
+    milliseconds: 300,
+  ); // Search waits 300ms after user stops typing before hitting the API. Prevents a request on every single keystroke.
 
   static const List<String> statusLabels = [
+    // this is what user sees
     'Watching',
     'Completed',
     'Plan to Watch',
     'Dropped',
   ];
   static const List<String> statusValues = [
+    // this is what gets saved to hive
     'watching',
     'completed',
     'plan_to_watch',
     'dropped',
   ];
 
-  static const List<String> mediaTypes = ['all', 'movie', 'tv', 'anime'];
+  static const List<String> mediaTypes = [
+    'all',
+    'movie',
+    'tv',
+    'anime',
+  ]; // TMDB's genre ID for Animation. Used to filter anime from regular TV shows since TMDB has no dedicated anime category.
 
   static const int animeGenreId = 16;
 }

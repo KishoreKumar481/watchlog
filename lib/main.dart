@@ -18,10 +18,13 @@ void main() async {
   await DatabaseService.init();
 
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
-  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
-    statusBarColor: Colors.transparent,
-    statusBarIconBrightness: Brightness.light,
-  ));
+  SystemChrome.setSystemUIOverlayStyle(
+    const SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness:
+          Brightness.light, // set status bar icon color to white
+    ),
+  );
 
   runApp(const WatchLogApp());
 }
@@ -33,10 +36,12 @@ class WatchLogApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'WatchLog',
-      debugShowCheckedModeBanner: false,
+      debugShowCheckedModeBanner:
+          false, // Remove debug banner in the top right corner
       theme: AppTheme.darkTheme,
       home: const MainShell(),
       onGenerateRoute: (settings) {
+        // Obs - Projects notes / 1. watch log / 1. part 1 / 1
         if (settings.name == '/detail') {
           final args = settings.arguments as Map<String, dynamic>;
           return MaterialPageRoute(
@@ -76,14 +81,18 @@ class _MainShellState extends State<MainShell> {
       body: IndexedStack(
         index: _currentIndex,
         children: _screens,
-      ),
+      ), // shows only one child at a time based on _currentIndex, but keeps all 4 widgets alive in memory — so when you switch tabs, the previous screen doesn't lose its scroll position, search results, or watchlist state
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _currentIndex,
         onTap: (index) => setState(() => _currentIndex = index),
         items: const [
+          // items are connected with _screens, index takes items order as index for _screens
           BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Home'),
           BottomNavigationBarItem(icon: Icon(Icons.search), label: 'Search'),
-          BottomNavigationBarItem(icon: Icon(Icons.library_books), label: 'My List'),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.library_books),
+            label: 'My List',
+          ),
           BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Profile'),
         ],
       ),
