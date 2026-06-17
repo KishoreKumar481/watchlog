@@ -43,6 +43,7 @@ class _DetailScreenState extends State<DetailScreen> {
   String? _error;
   WatchEntry? _watchEntry;
   bool _isInWatchlist = false;
+  bool _isWatched = false;
 
   @override
   void initState() {
@@ -93,6 +94,7 @@ class _DetailScreenState extends State<DetailScreen> {
         _isLoading = false;
         _watchEntry = existingEntry;
         _isInWatchlist = existingEntry != null;
+        _isWatched = existingEntry?.status == 'completed';
         if (existingEntry != null && existingEntry.currentSeason > 0) {
           _selectedSeason = existingEntry.currentSeason;
           _loadSeasonEpisodes(existingEntry.currentSeason);
@@ -127,6 +129,7 @@ class _DetailScreenState extends State<DetailScreen> {
       await _dbService.delete(_watchEntry!);
       setState(() {
         _isInWatchlist = false;
+        _isWatched = false;
         _watchEntry = null;
       });
       if (!mounted) return;
@@ -171,6 +174,7 @@ class _DetailScreenState extends State<DetailScreen> {
     await _dbService.addOrUpdate(entry);
     setState(() {
       _isInWatchlist = true;
+      _isWatched = true;
       _watchEntry = entry;
     });
     if (!mounted) return;
@@ -393,9 +397,16 @@ class _DetailScreenState extends State<DetailScreen> {
           const SizedBox(width: 12),
           Expanded(
             child: ElevatedButton.icon(
-              icon: const Icon(Icons.check_circle_outline),
-              label: const Text('Mark Watched'),
-              onPressed: _markAsWatched,
+              icon: Icon(
+                _isWatched ? Icons.check_circle : Icons.check_circle_outline,
+              ),
+              label: Text(_isWatched ? 'Watched' : 'Mark Watched'),
+              onPressed: _isWatched ? null : _markAsWatched,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: _isWatched
+                    ? AppTheme.darkGrey
+                    : AppTheme.accentRed,
+              ),
             ),
           ),
         ],
@@ -476,8 +487,9 @@ class _DetailScreenState extends State<DetailScreen> {
   }
 
   Widget _buildCast() {
-    if (_credits == null || _credits!.cast.isEmpty)
+    if (_credits == null || _credits!.cast.isEmpty) {
       return const SizedBox.shrink();
+    }
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Column(
