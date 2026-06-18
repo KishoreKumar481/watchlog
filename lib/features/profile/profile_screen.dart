@@ -74,16 +74,34 @@ class _ProfileScreenState extends State<ProfileScreen> {
               child: Icon(Icons.person, size: 40, color: Colors.white),
             ),
             const SizedBox(height: 12),
-            const Text('WatchLog User', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+            const Text(
+              'WatchLog User',
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+            ),
             const SizedBox(height: 4),
-            Text('${_entries.length} titles in library', style: const TextStyle(color: Colors.grey)),
+            Text(
+              '${_entries.length} titles in library',
+              style: const TextStyle(color: Colors.grey),
+            ),
             const SizedBox(height: 20),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               children: [
-                _buildStatItem(Icons.movie, '${_dbService.totalMoviesWatched}', 'Movies'),
-                _buildStatItem(Icons.tv, '${_dbService.totalEpisodesWatched}', 'Episodes'),
-                _buildStatItem(Icons.timer, _formatTime(_dbService.totalWatchTimeMinutes), 'Watch Time'),
+                _buildStatItem(
+                  Icons.movie,
+                  '${_dbService.totalMoviesWatched}',
+                  'Movies',
+                ),
+                _buildStatItem(
+                  Icons.tv,
+                  '${_dbService.totalEpisodesWatched}',
+                  'Episodes',
+                ),
+                _buildStatItem(
+                  Icons.timer,
+                  _formatTime(_dbService.totalWatchTimeMinutes),
+                  'Watch Time',
+                ),
               ],
             ),
           ],
@@ -97,7 +115,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
       children: [
         Icon(icon, color: AppTheme.accentRed, size: 28),
         const SizedBox(height: 4),
-        Text(value, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+        Text(
+          value,
+          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+        ),
         Text(label, style: const TextStyle(fontSize: 12, color: Colors.grey)),
       ],
     );
@@ -115,7 +136,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final genreCounts = _dbService.getGenreCounts(_entries);
     if (genreCounts.isEmpty) return const SizedBox.shrink();
 
-    final colors = [AppTheme.accentRed, Colors.blue, Colors.green, Colors.orange, Colors.purple];
+    final colors = [
+      AppTheme.accentRed,
+      Colors.blue,
+      Colors.green,
+      Colors.orange,
+      Colors.purple,
+    ];
     int colorIndex = 0;
 
     return Card(
@@ -124,7 +151,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Content by Type', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            const Text(
+              'Content by Type',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
             const SizedBox(height: 16),
             SizedBox(
               height: 200,
@@ -141,7 +171,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             title: '${entry.value}',
                             color: c,
                             radius: 60,
-                            titleStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.white),
+                            titleStyle: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                            ),
                           );
                         }).toList(),
                         centerSpaceRadius: 40,
@@ -154,15 +188,29 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: genreCounts.entries.map((entry) {
-                      final c = colors[(genreCounts.keys.toList().indexOf(entry.key)) % colors.length];
+                      final c =
+                          colors[(genreCounts.keys.toList().indexOf(
+                                entry.key,
+                              )) %
+                              colors.length];
                       return Padding(
                         padding: const EdgeInsets.symmetric(vertical: 4),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Container(width: 12, height: 12, decoration: BoxDecoration(color: c, shape: BoxShape.circle)),
+                            Container(
+                              width: 12,
+                              height: 12,
+                              decoration: BoxDecoration(
+                                color: c,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
                             const SizedBox(width: 8),
-                            Text('${entry.key} (${entry.value})', style: const TextStyle(fontSize: 13)),
+                            Text(
+                              '${entry.key} (${entry.value})',
+                              style: const TextStyle(fontSize: 13),
+                            ),
                           ],
                         ),
                       );
@@ -182,7 +230,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Recently Watched', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+        const Text(
+          'Recently Watched',
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+        ),
         const SizedBox(height: 8),
         ...List.generate(_recent.length.clamp(0, 5), (index) {
           final entry = _recent[index];
@@ -191,15 +242,39 @@ class _ProfileScreenState extends State<ProfileScreen> {
               borderRadius: BorderRadius.circular(6),
               child: entry.posterPath != null
                   ? CachedNetworkImage(
-                      imageUrl: 'https://image.tmdb.org/t/p/w92${entry.posterPath}',
-                      width: 40, height: 60, fit: BoxFit.cover,
-                      placeholder: (_, __) => Container(width: 40, height: 60, color: AppTheme.darkGrey),
-                      errorWidget: (_, __, ___) => Container(width: 40, height: 60, color: AppTheme.darkGrey, child: const Icon(Icons.movie, size: 20)),
+                      imageUrl:
+                          'https://image.tmdb.org/t/p/w92${entry.posterPath}',
+                      width: 40,
+                      height: 60,
+                      fit: BoxFit.cover,
+                      placeholder: (_, __) => Container(
+                        width: 40,
+                        height: 60,
+                        color: AppTheme.darkGrey,
+                      ),
+                      errorWidget: (_, __, ___) => Container(
+                        width: 40,
+                        height: 60,
+                        color: AppTheme.darkGrey,
+                        child: const Icon(Icons.movie, size: 20),
+                      ),
                     )
-                  : Container(width: 40, height: 60, color: AppTheme.darkGrey, child: const Icon(Icons.movie, size: 20)),
+                  : Container(
+                      width: 40,
+                      height: 60,
+                      color: AppTheme.darkGrey,
+                      child: const Icon(Icons.movie, size: 20),
+                    ),
             ),
-            title: Text(entry.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-            subtitle: Text(entry.progressText, style: const TextStyle(color: Colors.grey, fontSize: 12)),
+            title: Text(
+              entry.title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            subtitle: Text(
+              entry.progressText,
+              style: const TextStyle(color: Colors.grey, fontSize: 12),
+            ),
             trailing: Text(
               '${entry.lastUpdated.day}/${entry.lastUpdated.month}',
               style: const TextStyle(color: Colors.grey, fontSize: 12),
@@ -213,34 +288,37 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Future<void> _exportCsv() async {
     if (_entries.isEmpty) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No entries to export')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('No entries to export')));
       return;
     }
 
     try {
       final buffer = StringBuffer();
-      buffer.writeln('TMDB ID,Type,Title,Status,IMDB Rating,Episodes Watched,Date Added');
+      buffer.writeln(
+        'TMDB ID,Type,Title,Status,IMDB Rating,Episodes Watched,Date Added',
+      );
       for (final entry in _entries) {
         buffer.writeln(
           '${entry.tmdbId},${entry.type},"${entry.title}",${entry.status},${entry.imdbRating},${entry.watchedEpisodeCount},${entry.dateAdded.toIso8601String()}',
-        );
+        ); // title is wrapped in quotes in case it contains commas
       }
 
-      final directory = await getApplicationDocumentsDirectory();
+      final directory =
+          await getApplicationDocumentsDirectory(); // it is from path_provider which gives the app's private documents folder
       final file = File('${directory.path}/watchlog_export.csv');
       await file.writeAsString(buffer.toString());
 
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Exported to ${file.path}')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Exported to ${file.path}')));
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Export failed: $e')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Export failed: $e')));
     }
   }
 }
