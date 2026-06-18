@@ -12,7 +12,8 @@ class TrackerScreen extends StatefulWidget {
   State<TrackerScreen> createState() => _TrackerScreenState();
 }
 
-class _TrackerScreenState extends State<TrackerScreen> with SingleTickerProviderStateMixin {
+class _TrackerScreenState extends State<TrackerScreen>
+    with SingleTickerProviderStateMixin {
   late TabController _tabController;
   final DatabaseService _dbService = DatabaseService.instance;
   List<WatchEntry> _entries = [];
@@ -24,7 +25,8 @@ class _TrackerScreenState extends State<TrackerScreen> with SingleTickerProvider
     super.initState();
     _tabController = TabController(length: 4, vsync: this);
     _tabController.addListener(() {
-      if (!_tabController.indexIsChanging) setState(() {});
+      if (!_tabController.indexIsChanging)
+        setState(() {}); // empty {} means just rebuild the widget
     });
     _loadEntries();
   }
@@ -37,7 +39,8 @@ class _TrackerScreenState extends State<TrackerScreen> with SingleTickerProvider
 
   void _loadEntries() {
     setState(() {
-      _entries = _dbService.getAll();
+      _entries = _dbService
+          .getAll(); // every single item the user has ever added to their watchlist, regardless of status.
       _isLoading = false;
     });
   }
@@ -55,10 +58,14 @@ class _TrackerScreenState extends State<TrackerScreen> with SingleTickerProvider
         filtered.sort((a, b) => b.imdbRating.compareTo(a.imdbRating));
         break;
       case 'title':
-        filtered.sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
+        filtered.sort(
+          (a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()),
+        );
         break;
       case 'progress':
-        filtered.sort((a, b) => b.watchedEpisodeCount.compareTo(a.watchedEpisodeCount));
+        filtered.sort(
+          (a, b) => b.watchedEpisodeCount.compareTo(a.watchedEpisodeCount),
+        );
         break;
     }
     return filtered;
@@ -69,6 +76,7 @@ class _TrackerScreenState extends State<TrackerScreen> with SingleTickerProvider
     _loadEntries();
   }
 
+  //
   Future<void> _changeStatus(WatchEntry entry, String newStatus) async {
     await _dbService.updateStatus(entry.tmdbId, newStatus);
     _loadEntries();
@@ -82,9 +90,14 @@ class _TrackerScreenState extends State<TrackerScreen> with SingleTickerProvider
         actions: [
           PopupMenuButton<String>(
             icon: const Icon(Icons.sort),
-            onSelected: (value) => setState(() { _sortBy = value; }),
+            onSelected: (value) => setState(() {
+              _sortBy = value;
+            }),
             itemBuilder: (_) => [
-              const PopupMenuItem(value: 'dateAdded', child: Text('Date Added')),
+              const PopupMenuItem(
+                value: 'dateAdded',
+                child: Text('Date Added'),
+              ),
               const PopupMenuItem(value: 'rating', child: Text('Rating')),
               const PopupMenuItem(value: 'title', child: Text('Title')),
               const PopupMenuItem(value: 'progress', child: Text('Progress')),
@@ -108,22 +121,32 @@ class _TrackerScreenState extends State<TrackerScreen> with SingleTickerProvider
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : _entries.isEmpty
-              ? const Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.library_books_outlined, color: Colors.grey, size: 64),
-                      SizedBox(height: 16),
-                      Text('Your watchlist is empty', style: TextStyle(color: Colors.grey)),
-                      SizedBox(height: 8),
-                      Text('Search and add movies or series', style: TextStyle(color: Colors.grey)),
-                    ],
+          ? const Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.library_books_outlined,
+                    color: Colors.grey,
+                    size: 64,
                   ),
-                )
-              : RefreshIndicator(
-                  onRefresh: () async => _loadEntries(),
-                  child: _buildList(),
-                ),
+                  SizedBox(height: 16),
+                  Text(
+                    'Your watchlist is empty',
+                    style: TextStyle(color: Colors.grey),
+                  ),
+                  SizedBox(height: 8),
+                  Text(
+                    'Search and add movies or series',
+                    style: TextStyle(color: Colors.grey),
+                  ),
+                ],
+              ),
+            )
+          : RefreshIndicator(
+              onRefresh: () async => _loadEntries(),
+              child: _buildList(),
+            ),
     );
   }
 
@@ -164,17 +187,25 @@ class _TrackerScreenState extends State<TrackerScreen> with SingleTickerProvider
           borderRadius: BorderRadius.circular(12),
           onTap: () {
             final type = entry.type == 'movie' ? 'movie' : 'tv';
-            Navigator.pushNamed(context, '/detail', arguments: {
-              'id': int.tryParse(entry.tmdbId) ?? 0,
-              'type': type,
-              'title': entry.title,
-            });
+            Navigator.pushNamed(
+              context,
+              '/detail',
+              arguments: {
+                'id': int.tryParse(entry.tmdbId) ?? 0,
+                'type': type,
+                'title': entry.title,
+              },
+            );
           },
           child: Padding(
             padding: const EdgeInsets.all(8),
             child: Row(
               children: [
-                MediaPoster(posterPath: entry.posterPath, width: 60, height: 90),
+                MediaPoster(
+                  posterPath: entry.posterPath,
+                  width: 60,
+                  height: 90,
+                ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -182,7 +213,10 @@ class _TrackerScreenState extends State<TrackerScreen> with SingleTickerProvider
                     children: [
                       Text(
                         entry.title,
-                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -190,18 +224,30 @@ class _TrackerScreenState extends State<TrackerScreen> with SingleTickerProvider
                       Row(
                         children: [
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
                             decoration: BoxDecoration(
                               color: AppTheme.darkGrey,
                               borderRadius: BorderRadius.circular(4),
                             ),
                             child: Text(
                               entry.type.toUpperCase(),
-                              style: const TextStyle(fontSize: 10, color: Colors.grey),
+                              style: const TextStyle(
+                                fontSize: 10,
+                                color: Colors.grey,
+                              ),
                             ),
                           ),
                           const SizedBox(width: 8),
-                          Text(entry.progressText, style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                          Text(
+                            entry.progressText,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: Colors.grey,
+                            ),
+                          ),
                         ],
                       ),
                       if (entry.type != 'movie') ...[
@@ -210,14 +256,21 @@ class _TrackerScreenState extends State<TrackerScreen> with SingleTickerProvider
                           children: [
                             Text(
                               '${entry.watchedEpisodeCount} eps watched',
-                              style: const TextStyle(fontSize: 12, color: Colors.grey),
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: Colors.grey,
+                              ),
                             ),
                           ],
                         ),
                       ],
                       if (entry.imdbRating > 0) ...[
                         const SizedBox(height: 4),
-                        RatingBadge(rating: entry.imdbRating, size: 12, color: AppTheme.imdbYellow),
+                        RatingBadge(
+                          rating: entry.imdbRating,
+                          size: 12,
+                          color: AppTheme.imdbYellow,
+                        ),
                       ],
                     ],
                   ),
@@ -227,13 +280,25 @@ class _TrackerScreenState extends State<TrackerScreen> with SingleTickerProvider
                   onSelected: (value) => _changeStatus(entry, value),
                   itemBuilder: (_) => [
                     if (entry.status != 'watching')
-                      const PopupMenuItem(value: 'watching', child: Text('Watching')),
+                      const PopupMenuItem(
+                        value: 'watching',
+                        child: Text('Watching'),
+                      ),
                     if (entry.status != 'completed')
-                      const PopupMenuItem(value: 'completed', child: Text('Completed')),
+                      const PopupMenuItem(
+                        value: 'completed',
+                        child: Text('Completed'),
+                      ),
                     if (entry.status != 'plan_to_watch')
-                      const PopupMenuItem(value: 'plan_to_watch', child: Text('Plan to Watch')),
+                      const PopupMenuItem(
+                        value: 'plan_to_watch',
+                        child: Text('Plan to Watch'),
+                      ),
                     if (entry.status != 'dropped')
-                      const PopupMenuItem(value: 'dropped', child: Text('Dropped')),
+                      const PopupMenuItem(
+                        value: 'dropped',
+                        child: Text('Dropped'),
+                      ),
                   ],
                 ),
               ],

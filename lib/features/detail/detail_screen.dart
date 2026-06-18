@@ -222,7 +222,7 @@ class _DetailScreenState extends State<DetailScreen> {
 
   bool _isEpisodeWatched(int episodeNumber) {
     if (_watchEntry == null) return false;
-    final key = 'S${_selectedSeason}E${episodeNumber}';
+    final key = 'S${_selectedSeason}E$episodeNumber';
     return _watchEntry!.episodeWatchedMap[key] ?? false;
   }
 
@@ -776,8 +776,9 @@ class _DetailScreenState extends State<DetailScreen> {
                           : 1,
                       getTitlesWidget: (value, meta) {
                         final idx = value.toInt() - 1;
-                        if (idx < 0 || idx >= chartData.length)
+                        if (idx < 0 || idx >= chartData.length) {
                           return const SizedBox.shrink();
+                        }
                         return Padding(
                           padding: const EdgeInsets.only(top: 4),
                           child: Text(

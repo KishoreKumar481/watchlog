@@ -70,7 +70,10 @@ class AppTheme {
     dividerTheme: const DividerThemeData(color: darkGrey, thickness: 1),
     textTheme: const TextTheme(
       headlineLarge: TextStyle(color: textPrimary, fontWeight: FontWeight.bold),
-      headlineMedium: TextStyle(color: textPrimary, fontWeight: FontWeight.bold),
+      headlineMedium: TextStyle(
+        color: textPrimary,
+        fontWeight: FontWeight.bold,
+      ),
       titleLarge: TextStyle(color: textPrimary, fontWeight: FontWeight.w600),
       titleMedium: TextStyle(color: textPrimary),
       bodyLarge: TextStyle(color: textPrimary),

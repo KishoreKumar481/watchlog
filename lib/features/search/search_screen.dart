@@ -14,7 +14,8 @@ class SearchScreen extends StatefulWidget {
   State<SearchScreen> createState() => _SearchScreenState();
 }
 
-class _SearchScreenState extends State<SearchScreen> with SingleTickerProviderStateMixin {
+class _SearchScreenState extends State<SearchScreen>
+    with SingleTickerProviderStateMixin {
   final TmdbService _tmdbService = TmdbService();
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _focusNode = FocusNode();
@@ -49,27 +50,48 @@ class _SearchScreenState extends State<SearchScreen> with SingleTickerProviderSt
 
   void _onSearchChanged() {
     _debounce?.cancel();
-    _debounce = Timer(AppConstants.searchDebounce, () => _search(_searchController.text));
+    _debounce = Timer(
+      AppConstants.searchDebounce,
+      () => _search(_searchController.text),
+    );
   }
 
   Future<void> _search(String query) async {
     if (query.trim().isEmpty) {
-      setState(() { _results = []; _isLoading = false; _error = null; });
+      setState(() {
+        _results = [];
+        _isLoading = false;
+        _error = null;
+      });
       return;
     }
-    setState(() { _isLoading = true; _error = null; });
+    setState(() {
+      _isLoading = true;
+      _error = null;
+    });
     try {
-      final results = await _tmdbService.search(query: query.trim(), type: _activeFilter);
+      final results = await _tmdbService.search(
+        query: query.trim(),
+        type: _activeFilter,
+      );
       if (!mounted) return;
-      setState(() { _results = results; _isLoading = false; });
+      setState(() {
+        _results = results;
+        _isLoading = false;
+      });
     } catch (e) {
       if (!mounted) return;
-      setState(() { _isLoading = false; _error = e.toString(); });
+      setState(() {
+        _isLoading = false;
+        _error = e.toString();
+      });
     }
   }
 
   void _onFilterChanged(String filter) {
-    setState(() { _activeFilter = filter; });
+    setState(() {
+      _activeFilter = filter;
+    });
     if (_searchController.text.trim().isNotEmpty) {
       _search(_searchController.text);
     }
@@ -83,6 +105,7 @@ class _SearchScreenState extends State<SearchScreen> with SingleTickerProviderSt
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+            // search box
             child: TextField(
               controller: _searchController,
               focusNode: _focusNode,
@@ -102,6 +125,7 @@ class _SearchScreenState extends State<SearchScreen> with SingleTickerProviderSt
               inputFormatters: [LengthLimitingTextInputFormatter(100)],
             ),
           ),
+          // filter boxes
           SizedBox(
             height: 40,
             child: ListView(
@@ -119,11 +143,13 @@ class _SearchScreenState extends State<SearchScreen> with SingleTickerProviderSt
                     selectedColor: AppTheme.accentRed,
                     labelStyle: TextStyle(
                       color: isSelected ? Colors.white : AppTheme.textSecondary,
-                      fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+                      fontWeight: isSelected
+                          ? FontWeight.w600
+                          : FontWeight.normal,
                     ),
                   ),
                 );
-              }).toList(),
+              }).toList(), // here children parameter of ListView require a list
             ),
           ),
           const SizedBox(height: 8),
@@ -139,9 +165,16 @@ class _SearchScreenState extends State<SearchScreen> with SingleTickerProviderSt
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.search, color: Colors.grey.withValues(alpha: 0.3), size: 80),
+            Icon(
+              Icons.search,
+              color: Colors.grey.withValues(alpha: 0.3),
+              size: 80,
+            ),
             const SizedBox(height: 16),
-            const Text('Search for movies, TV series, or anime', style: TextStyle(color: Colors.grey)),
+            const Text(
+              'Search for movies, TV series, or anime',
+              style: TextStyle(color: Colors.grey),
+            ),
           ],
         ),
       );
@@ -149,7 +182,9 @@ class _SearchScreenState extends State<SearchScreen> with SingleTickerProviderSt
     if (_isLoading) return const LoadingShimmer(itemCount: 6);
     if (_error != null) return ErrorWidgetCustom(message: _error!);
     if (_results.isEmpty) {
-      return const Center(child: Text('No results found', style: TextStyle(color: Colors.grey)));
+      return const Center(
+        child: Text('No results found', style: TextStyle(color: Colors.grey)),
+      );
     }
     return ListView.builder(
       padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -167,8 +202,18 @@ class _SearchScreenState extends State<SearchScreen> with SingleTickerProviderSt
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: () {
-          final type = item.mediaType == 'anime' || item.type == 'tv' ? 'tv' : 'movie';
-          Navigator.pushNamed(context, '/detail', arguments: {'id': item.id, 'type': type, 'title': item.displayTitle});
+          final type = item.mediaType == 'anime' || item.type == 'tv'
+              ? 'tv'
+              : 'movie';
+          Navigator.pushNamed(
+            context,
+            '/detail',
+            arguments: {
+              'id': item.id,
+              'type': type,
+              'title': item.displayTitle,
+            },
+          );
         },
         child: Padding(
           padding: const EdgeInsets.all(8),
@@ -182,7 +227,10 @@ class _SearchScreenState extends State<SearchScreen> with SingleTickerProviderSt
                   children: [
                     Text(
                       item.displayTitle,
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -190,17 +238,30 @@ class _SearchScreenState extends State<SearchScreen> with SingleTickerProviderSt
                     Row(
                       children: [
                         if (item.year.isNotEmpty)
-                          Text(item.year, style: const TextStyle(color: Colors.grey, fontSize: 13)),
+                          Text(
+                            item.year,
+                            style: const TextStyle(
+                              color: Colors.grey,
+                              fontSize: 13,
+                            ),
+                          ),
                         if (item.year.isNotEmpty) const SizedBox(width: 8),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
                           decoration: BoxDecoration(
                             color: AppTheme.darkGrey,
                             borderRadius: BorderRadius.circular(4),
                           ),
                           child: Text(
-                            item.mediaType?.toUpperCase() ?? item.type.toUpperCase(),
-                            style: const TextStyle(fontSize: 10, color: Colors.grey),
+                            item.mediaType?.toUpperCase() ??
+                                item.type.toUpperCase(),
+                            style: const TextStyle(
+                              fontSize: 10,
+                              color: Colors.grey,
+                            ),
                           ),
                         ),
                       ],
