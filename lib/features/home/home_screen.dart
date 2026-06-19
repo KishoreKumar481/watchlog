@@ -69,25 +69,25 @@ class _HomeScreenState extends State<HomeScreen> {
     final allItems = [..._trending, ..._popularMovies, ..._popularTv];
     if (allItems.isEmpty) return;
 
-    final missingIds = ImdbCacheService.instance.filterMissing(
+    final staleIds = ImdbCacheService.instance.filterStale(
       allItems.map((e) => e.id).toSet(),
     );
 
     for (final item in allItems) {
-      final cached = ImdbCacheService.instance.get(item.id);
-      if (cached != null) _imdbRatings[item.id] = cached;
+      if (ImdbCacheService.instance.isFresh(item.id)) {
+        final cached = ImdbCacheService.instance.get(item.id);
+        if (cached != null) _imdbRatings[item.id] = cached;
+      }
     }
-    if (missingIds.isEmpty) {
+    if (staleIds.isEmpty) {
       if (mounted) setState(() {});
       return;
     }
 
-    final missingItems = allItems
-        .where((e) => missingIds.contains(e.id))
-        .toList();
+    final staleItems = allItems.where((e) => staleIds.contains(e.id)).toList();
 
-    for (var i = 0; i < missingItems.length; i += 5) {
-      final batch = missingItems.skip(i).take(5).toList();
+    for (var i = 0; i < staleItems.length; i += 5) {
+      final batch = staleItems.skip(i).take(5).toList();
       await Future.wait(
         batch.map((item) async {
           final rating = await _omdbService.searchByTitle(
@@ -264,14 +264,6 @@ class _HomeScreenState extends State<HomeScreen> {
                           Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              if (_imdbRatings.containsKey(item.id))
-                                const Text(
-                                  'IMDB ',
-                                  style: TextStyle(
-                                    fontSize: 9,
-                                    color: Colors.grey,
-                                  ),
-                                ),
                               const Icon(
                                 Icons.star,
                                 color: AppTheme.imdbYellow,
