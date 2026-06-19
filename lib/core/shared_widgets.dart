@@ -163,12 +163,16 @@ class HomeShimmer extends StatelessWidget {
       highlightColor: const Color(0xFF3A3A3A),
       child: SingleChildScrollView(
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(height: 240, color: Colors.grey[300]),
+            Container(width: double.infinity, height: 240, color: Colors.grey[300]),
             const SizedBox(height: 8),
             for (final _ in [0, 1, 2]) ...[
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
                 child: Container(
                   height: 18,
                   width: 160,
@@ -179,6 +183,7 @@ class HomeShimmer extends StatelessWidget {
                 ),
               ),
               SizedBox(
+                width: double.infinity,
                 height: 200,
                 child: ListView.builder(
                   scrollDirection: Axis.horizontal,
