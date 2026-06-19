@@ -205,7 +205,7 @@ class _DetailScreenState extends State<DetailScreen> {
     }
     final entry = _dbService.getByTmdbId(widget.id.toString()) ?? _watchEntry;
     if (entry == null) return;
-    final key = 'S${_selectedSeason}E${episodeNumber}';
+    final key = 'S${_selectedSeason}E$episodeNumber';
     final currentlyWatched = entry.episodeWatchedMap[key] ?? false;
     await _dbService.markEpisodeWatched(
       widget.id.toString(),
@@ -359,13 +359,27 @@ class _DetailScreenState extends State<DetailScreen> {
                           if (_detail!.year.isNotEmpty)
                             const SizedBox(width: 12),
                           if (_imdbRating != null)
-                            RatingBadge(
-                              rating: _imdbRating!,
-                              size: 14,
-                              color: AppTheme.imdbYellow,
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                RatingBadge(
+                                  rating: _imdbRating!,
+                                  size: 14,
+                                  color: AppTheme.imdbYellow,
+                                ),
+                              ],
+                            )
+                          else
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                RatingBadge(
+                                  rating: _detail!.voteAverage,
+                                  size: 14,
+                                  color: AppTheme.imdbYellow,
+                                ),
+                              ],
                             ),
-                          if (_imdbRating != null) const SizedBox(width: 8),
-                          RatingBadge(rating: _detail!.voteAverage, size: 14),
                         ],
                       ),
                     ],
