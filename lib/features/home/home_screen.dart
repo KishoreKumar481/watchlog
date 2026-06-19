@@ -109,7 +109,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('WatchLog')),
       body: _isLoading
-          ? const LoadingShimmer() // the skeleton when loading
+          ? const HomeShimmer()
           : _error != null
           ? ErrorWidgetCustom(message: _error!, onRetry: _loadData)
           : RefreshIndicator(
