@@ -4,6 +4,8 @@ import '../../core/theme.dart';
 import '../../core/shared_widgets.dart';
 import '../../models/media_item.dart';
 import '../../services/tmdb_service.dart';
+import '../../services/omdb_service.dart';
+import '../../services/imdb_cache_service.dart';
 import '../../core/constants.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -15,9 +17,11 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final TmdbService _tmdbService = TmdbService();
+  final OmdbService _omdbService = OmdbService();
   final List<MediaItem> _trending = [];
   final List<MediaItem> _popularMovies = [];
   final List<MediaItem> _popularTv = [];
+  final Map<int, double> _imdbRatings = {};
   bool _isLoading = true;
   String? _error;
 
@@ -57,6 +61,46 @@ class _HomeScreenState extends State<HomeScreen> {
         _isLoading = false;
         _error = e.toString();
       });
+    }
+    _fetchImdbRatings();
+  }
+
+  Future<void> _fetchImdbRatings() async {
+    final allItems = [..._trending, ..._popularMovies, ..._popularTv];
+    if (allItems.isEmpty) return;
+
+    final missingIds = ImdbCacheService.instance.filterMissing(
+      allItems.map((e) => e.id).toSet(),
+    );
+
+    for (final item in allItems) {
+      final cached = ImdbCacheService.instance.get(item.id);
+      if (cached != null) _imdbRatings[item.id] = cached;
+    }
+    if (missingIds.isEmpty) {
+      if (mounted) setState(() {});
+      return;
+    }
+
+    final missingItems = allItems
+        .where((e) => missingIds.contains(e.id))
+        .toList();
+
+    for (var i = 0; i < missingItems.length; i += 5) {
+      final batch = missingItems.skip(i).take(5).toList();
+      await Future.wait(
+        batch.map((item) async {
+          final rating = await _omdbService.searchByTitle(
+            item.displayTitle,
+            item.year,
+          );
+          if (rating != null) {
+            await ImdbCacheService.instance.put(item.id, rating);
+            _imdbRatings[item.id] = rating;
+          }
+        }),
+      );
+      if (mounted) setState(() {});
     }
   }
 
@@ -145,7 +189,20 @@ class _HomeScreenState extends State<HomeScreen> {
                             style: const TextStyle(color: Colors.grey),
                           ),
                           const SizedBox(width: 12),
-                          RatingBadge(rating: item.voteAverage, size: 14),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (_imdbRatings.containsKey(item.id))
+                                RatingBadge(
+                                  rating:
+                                      _imdbRatings[item.id] ?? item.voteAverage,
+                                  size: 14,
+                                  color: _imdbRatings.containsKey(item.id)
+                                      ? AppTheme.imdbYellow
+                                      : null,
+                                ),
+                            ],
+                          ),
                         ],
                       ),
                     ],
@@ -202,21 +259,35 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     Row(
                       children: [
-                        if (item.voteAverage > 0) ...[
-                          const Icon(
-                            Icons.star,
-                            color: AppTheme.imdbYellow,
-                            size: 12,
+                        if (_imdbRatings.containsKey(item.id) ||
+                            item.voteAverage > 0)
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (_imdbRatings.containsKey(item.id))
+                                const Text(
+                                  'IMDB ',
+                                  style: TextStyle(
+                                    fontSize: 9,
+                                    color: Colors.grey,
+                                  ),
+                                ),
+                              const Icon(
+                                Icons.star,
+                                color: AppTheme.imdbYellow,
+                                size: 12,
+                              ),
+                              const SizedBox(width: 2),
+                              Text(
+                                (_imdbRatings[item.id] ?? item.voteAverage)
+                                    .toStringAsFixed(1),
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  color: Colors.grey,
+                                ),
+                              ),
+                            ],
                           ),
-                          const SizedBox(width: 2),
-                          Text(
-                            item.voteAverage.toStringAsFixed(1),
-                            style: const TextStyle(
-                              fontSize: 11,
-                              color: Colors.grey,
-                            ),
-                          ),
-                        ],
                       ],
                     ),
                   ],

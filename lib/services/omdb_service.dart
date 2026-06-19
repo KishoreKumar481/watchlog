@@ -25,4 +25,20 @@ class OmdbService {
       return null;
     }
   }
+
+  Future<double?> searchByTitle(String title, String? year) async {
+    if (title.isEmpty) return null;
+    try {
+      final params = <String, dynamic>{'t': title, 'plot': 'short'};
+      if (year != null && year.length >= 4) {
+        params['y'] = year.substring(0, 4);
+      }
+      final data = await _client.omdbGet(params);
+      if (data['Response'] == 'False') return null;
+      final rating = data['imdbRating']?.toString() ?? 'N/A';
+      return rating != 'N/A' ? double.tryParse(rating) : null;
+    } catch (_) {
+      return null;
+    }
+  }
 }

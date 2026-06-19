@@ -1,5 +1,6 @@
 import 'package:hive_flutter/hive_flutter.dart';
 import '../models/watch_entry.dart';
+import 'imdb_cache_service.dart';
 
 class DatabaseService {
   static const String _boxName = 'watchlist';
@@ -10,14 +11,11 @@ class DatabaseService {
 
   static Future<DatabaseService> init() async {
     if (_instance != null) return _instance!; // already initialized → return it
-    await Hive.initFlutter(); // setup Hive for Flutter
-    Hive.registerAdapter(
-      WatchEntryAdapter(),
-    ); // teach Hive how to read/write WatchEntry
-    _instance = DatabaseService._(); // create the single instance
-    _instance!._box = await Hive.openBox<WatchEntry>(
-      _boxName,
-    ); // open the database file
+    await Hive.initFlutter();
+    Hive.registerAdapter(WatchEntryAdapter());
+    _instance = DatabaseService._();
+    _instance!._box = await Hive.openBox<WatchEntry>(_boxName);
+    await ImdbCacheService.init();
     return _instance!;
   }
 
