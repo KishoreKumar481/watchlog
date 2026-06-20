@@ -93,7 +93,8 @@ class _DetailScreenState extends State<DetailScreen> {
         _totalSeasons = totalSeasons;
         _isLoading = false;
         _watchEntry = existingEntry;
-        _isInWatchlist = existingEntry != null;
+        _isInWatchlist =
+            existingEntry != null && existingEntry.status != 'completed';
         _isWatched = existingEntry?.status == 'completed';
         if (existingEntry != null && existingEntry.currentSeason > 0) {
           _selectedSeason = existingEntry.currentSeason;
@@ -133,9 +134,9 @@ class _DetailScreenState extends State<DetailScreen> {
         _watchEntry = null;
       });
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Removed from watchlist')));
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(const SnackBar(content: Text('Removed from watchlist')));
     } else {
       final entry = WatchEntry(
         tmdbId: widget.id.toString(),
@@ -152,13 +153,13 @@ class _DetailScreenState extends State<DetailScreen> {
         _watchEntry = entry;
       });
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Added to watchlist')));
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(const SnackBar(content: Text('Added to watchlist')));
     }
   }
 
-  void _markAsWatched() async {
+  void _toggleWatched() async {
     if (_detail == null) return;
     final entry =
         _watchEntry ??
@@ -170,17 +171,30 @@ class _DetailScreenState extends State<DetailScreen> {
           imdbId: _detail!.imdbId,
           imdbRating: _imdbRating ?? 0,
         );
-    entry.status = 'completed';
-    await _dbService.addOrUpdate(entry);
-    setState(() {
-      _isInWatchlist = true;
-      _isWatched = true;
-      _watchEntry = entry;
-    });
-    if (!mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('Marked as watched!')));
+    if (_isWatched) {
+      await _dbService.delete(entry);
+      setState(() {
+        _isInWatchlist = false;
+        _isWatched = false;
+        _watchEntry = null;
+      });
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(const SnackBar(content: Text('Unmarked as watched')));
+    } else {
+      entry.status = 'completed';
+      await _dbService.addOrUpdate(entry);
+      setState(() {
+        _isInWatchlist = false;
+        _isWatched = true;
+        _watchEntry = entry;
+      });
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(const SnackBar(content: Text('Marked as watched!')));
+    }
   }
 
   void _toggleEpisode(int episodeNumber) async {
@@ -285,7 +299,7 @@ class _DetailScreenState extends State<DetailScreen> {
           ),
         ),
         Positioned(
-          top: MediaQuery.of(context).padding.top - 15,
+          top: 25,
           left: 8,
           child: IconButton(
             icon: const Icon(Icons.arrow_back, color: Colors.white),
@@ -402,9 +416,9 @@ class _DetailScreenState extends State<DetailScreen> {
             child: ElevatedButton.icon(
               icon: Icon(_isInWatchlist ? Icons.check : Icons.add),
               label: Text(_isInWatchlist ? 'In Watchlist' : 'Add to Watchlist'),
-              onPressed: _toggleWatchlist,
+              onPressed: _isWatched ? null : _toggleWatchlist,
               style: ElevatedButton.styleFrom(
-                backgroundColor: _isInWatchlist
+                backgroundColor: _isInWatchlist || _isWatched
                     ? AppTheme.darkGrey
                     : AppTheme.accentRed,
               ),
@@ -417,7 +431,7 @@ class _DetailScreenState extends State<DetailScreen> {
                 _isWatched ? Icons.check_circle : Icons.check_circle_outline,
               ),
               label: Text(_isWatched ? 'Watched' : 'Mark Watched'),
-              onPressed: _isWatched ? null : _markAsWatched,
+              onPressed: _toggleWatched,
               style: ElevatedButton.styleFrom(
                 backgroundColor: _isWatched
                     ? AppTheme.darkGrey
