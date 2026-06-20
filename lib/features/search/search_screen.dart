@@ -179,7 +179,7 @@ class _SearchScreenState extends State<SearchScreen>
         ),
       );
     }
-    if (_isLoading) return const LoadingShimmer(itemCount: 6);
+    if (_isLoading) return const SearchShimmer();
     if (_error != null) return ErrorWidgetCustom(message: _error!);
     if (_results.isEmpty) {
       return const Center(
