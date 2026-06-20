@@ -447,47 +447,63 @@ class _DetailScreenState extends State<DetailScreen> {
     );
   }
 
+  Widget _infoBadge(IconData icon, String text) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: AppTheme.darkGrey,
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: AppTheme.accentRed),
+          const SizedBox(width: 4),
+          Text(text, style: const TextStyle(fontSize: 12)),
+        ],
+      ),
+    );
+  }
+
   Widget _buildInfoSection() {
     if (_detail == null) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Wrap(
-        spacing: 8,
-        runSpacing: 8,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              if (_detail!.runtime != null && _detail!.runtime! > 0)
+                _infoBadge(Icons.timer_outlined, '${_detail!.runtime} min'),
+              if (_detail!.numberOfSeasons != null)
+                _infoBadge(
+                  Icons.tv,
+                  '${_detail!.numberOfSeasons} ${_detail!.numberOfSeasons == 1 ? 'Season' : 'Seasons'} ',
+                ),
+              if (_detail!.numberOfEpisodes != null)
+                _infoBadge(
+                  Icons.videocam_outlined,
+                  '${_detail!.numberOfEpisodes} ${_detail!.numberOfEpisodes == 1 ? 'Episode' : 'Episodes'}',
+                ),
+              if (_detail!.status != null)
+                _infoBadge(Icons.info_outline, _detail!.status!),
+            ],
+          ),
+          if (_detail!.genres.isNotEmpty) const SizedBox(height: 8),
           if (_detail!.genres.isNotEmpty)
-            ..._detail!.genres.map(
-              (g) => Chip(
-                label: Text(g.name, style: const TextStyle(fontSize: 12)),
-              ),
-            ),
-          if (_detail!.runtime != null && _detail!.runtime! > 0)
-            Chip(
-              label: Text(
-                '${_detail!.runtime} min',
-                style: const TextStyle(fontSize: 12),
-              ),
-            ),
-          if (_detail!.numberOfSeasons != null)
-            Chip(
-              label: Text(
-                '${_detail!.numberOfSeasons} Seasons',
-                style: const TextStyle(fontSize: 12),
-              ),
-            ),
-          if (_detail!.numberOfEpisodes != null)
-            Chip(
-              label: Text(
-                '${_detail!.numberOfEpisodes} Episodes',
-                style: const TextStyle(fontSize: 12),
-              ),
-            ),
-          if (_detail!.status != null)
-            Chip(
-              label: Text(
-                _detail!.status!,
-                style: const TextStyle(fontSize: 12),
-              ),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: _detail!.genres
+                  .map(
+                    (g) => Chip(
+                      label: Text(g.name, style: const TextStyle(fontSize: 12)),
+                    ),
+                  )
+                  .toList(),
             ),
         ],
       ),
