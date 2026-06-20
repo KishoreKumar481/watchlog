@@ -184,6 +184,23 @@ class _DetailScreenState extends State<DetailScreen> {
         ..showSnackBar(const SnackBar(content: Text('Unmarked as watched')));
     } else {
       entry.status = 'completed';
+
+      if (_detail!.isSeries && _totalSeasons > 0) {
+        try {
+          final seasonFutures = List.generate(_totalSeasons, (i) {
+            return _tmdbService.getSeasonDetail(widget.id, i + 1);
+          });
+          final seasons = await Future.wait(seasonFutures);
+          final allEpisodes = <String, bool>{};
+          for (final season in seasons) {
+            for (final ep in season.episodes) {
+              allEpisodes['S${season.seasonNumber}E${ep.episodeNumber}'] = true;
+            }
+          }
+          entry.episodeWatchedMap = allEpisodes;
+        } catch (_) {}
+      }
+
       await _dbService.addOrUpdate(entry);
       setState(() {
         _isInWatchlist = false;
@@ -213,7 +230,6 @@ class _DetailScreenState extends State<DetailScreen> {
       );
       await _dbService.addOrUpdate(entry);
       setState(() {
-        _isInWatchlist = true;
         _watchEntry = entry;
       });
     }
@@ -229,8 +245,30 @@ class _DetailScreenState extends State<DetailScreen> {
     );
     final updated = _dbService.getByTmdbId(widget.id.toString());
     if (!mounted) return;
+
+    bool newWatchedState = _isWatched;
+
+    if (updated != null && _detail!.isSeries) {
+      final totalEpisodes = _detail!.numberOfEpisodes ?? 0;
+      if (currentlyWatched && updated.status == 'completed') {
+        updated.status = 'watching';
+        await updated.save();
+        newWatchedState = false;
+      } else if (!currentlyWatched &&
+          updated.status != 'completed' &&
+          totalEpisodes > 0) {
+        if (updated.watchedEpisodeCount >= totalEpisodes) {
+          updated.status = 'completed';
+          await updated.save();
+          newWatchedState = true;
+        }
+      }
+    }
+
+    if (!mounted) return;
     setState(() {
-      _watchEntry = updated;
+      _watchEntry = _dbService.getByTmdbId(widget.id.toString());
+      _isWatched = newWatchedState;
     });
   }
 
@@ -419,7 +457,13 @@ class _DetailScreenState extends State<DetailScreen> {
             child: ElevatedButton.icon(
               icon: Icon(_isInWatchlist ? Icons.check : Icons.add),
               label: Text(_isInWatchlist ? 'In Watchlist' : 'Add to Watchlist'),
-              onPressed: _isWatched ? null : _toggleWatchlist,
+              onPressed:
+                  (_isWatched ||
+                      (_watchEntry != null &&
+                          !_isInWatchlist &&
+                          _watchEntry!.watchedEpisodeCount > 0))
+                  ? null
+                  : _toggleWatchlist,
               style: ElevatedButton.styleFrom(
                 backgroundColor: _isInWatchlist || _isWatched
                     ? AppTheme.darkGrey
@@ -459,7 +503,7 @@ class _DetailScreenState extends State<DetailScreen> {
         children: [
           Icon(icon, size: 14, color: AppTheme.accentRed),
           const SizedBox(width: 4),
-          Text(text, style: const TextStyle(fontSize: 12)),
+          Text(text, style: const TextStyle(fontSize: 12, color: Colors.white)),
         ],
       ),
     );
@@ -722,13 +766,11 @@ class _DetailScreenState extends State<DetailScreen> {
                     ),
                     child: Row(
                       children: [
-                        SizedBox(
-                          width: 30,
-                          child: Text(
-                            '${episode.episodeNumber}.',
-                            style: const TextStyle(fontWeight: FontWeight.bold),
-                          ),
+                        Text(
+                          '${episode.episodeNumber}.',
+                          style: const TextStyle(fontWeight: FontWeight.bold),
                         ),
+                        const SizedBox(width: 8),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
