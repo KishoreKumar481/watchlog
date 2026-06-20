@@ -272,10 +272,16 @@ class _DetailScreenState extends State<DetailScreen> {
   }
 
   Widget _buildHeader() {
+    final screenHeight = MediaQuery.of(context).size.height;
+    final headerHeight = (screenHeight * 0.32).clamp(220.0, 280.0);
+
     return Stack(
+      clipBehavior: Clip.none,
       children: [
-        AspectRatio(
-          aspectRatio: 16 / 9,
+        // 1. Backdrop — fixed height instead of AspectRatio
+        SizedBox(
+          height: headerHeight,
+          width: double.infinity,
           child: _detail!.backdropPath != null
               ? CachedNetworkImage(
                   imageUrl:
@@ -287,120 +293,117 @@ class _DetailScreenState extends State<DetailScreen> {
                 )
               : Container(color: AppTheme.darkCard),
         ),
-        Positioned.fill(
+
+        // 2. Gradient
+        Positioned(
+          height: headerHeight,
+          left: 0,
+          right: 0,
+          top: 0,
           child: Container(
             decoration: const BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [Colors.transparent, Colors.black87],
+                colors: [
+                  Colors.transparent,
+                  Colors.transparent,
+                  Colors.black87,
+                  Colors.black,
+                ],
+                stops: [0.0, 0.4, 0.8, 1.0],
               ),
             ),
           ),
         ),
+
+        // 3. Back button
         Positioned(
-          top: 25,
-          left: 8,
-          child: IconButton(
-            icon: const Icon(Icons.arrow_back, color: Colors.white),
-            onPressed: () => Navigator.pop(context),
+          top: 0,
+          left: 0,
+          child: SafeArea(
+            child: IconButton(
+              icon: const Icon(Icons.arrow_back, color: Colors.white),
+              onPressed: () => Navigator.pop(context),
+            ),
           ),
         ),
+
+        // 4. Poster + title — always at bottom of header
         Positioned(
-          bottom: 0,
-          left: 0,
-          right: 0,
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: CachedNetworkImage(
-                    imageUrl:
-                        '${AppConstants.posterSizeW342}${_detail!.posterPath}',
-                    width: 100,
-                    height: 150,
-                    fit: BoxFit.cover,
-                    placeholder: (_, __) => Container(
-                      width: 100,
-                      height: 150,
-                      color: AppTheme.darkCard,
-                    ),
-                    errorWidget: (_, __, ___) => Container(
-                      width: 100,
-                      height: 150,
-                      color: AppTheme.darkCard,
-                      child: const Icon(Icons.movie),
-                    ),
+          bottom: 16,
+          left: 16,
+          right: 16,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: CachedNetworkImage(
+                  imageUrl:
+                      '${AppConstants.posterSizeW342}${_detail!.posterPath}',
+                  width: 90,
+                  height: 135,
+                  fit: BoxFit.cover,
+                  placeholder: (_, __) => Container(
+                    width: 90,
+                    height: 135,
+                    color: AppTheme.darkCard,
+                  ),
+                  errorWidget: (_, __, ___) => Container(
+                    width: 90,
+                    height: 135,
+                    color: AppTheme.darkCard,
+                    child: const Icon(Icons.movie),
                   ),
                 ),
-                // Right: Title + Tagline + Year + Ratings
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      _detail!.displayTitle,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    if (_detail!.tagline != null &&
+                        _detail!.tagline!.isNotEmpty)
                       Text(
-                        _detail!.displayTitle,
+                        _detail!.tagline!,
                         style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 22,
-                          fontWeight: FontWeight.bold,
+                          color: Colors.white70,
+                          fontSize: 12,
+                          fontStyle: FontStyle.italic,
                         ),
-                        maxLines: 3,
-                        overflow: TextOverflow.ellipsis,
                       ),
-                      if (_detail!.tagline != null &&
-                          _detail!.tagline!.isNotEmpty)
-                        Text(
-                          _detail!.tagline!,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 13,
-                            fontStyle: FontStyle.italic,
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        if (_detail!.year.isNotEmpty)
+                          Text(
+                            _detail!.year,
+                            style: const TextStyle(color: Colors.white),
                           ),
+                        if (_detail!.year.isNotEmpty) const SizedBox(width: 12),
+                        RatingBadge(
+                          rating: _imdbRating ?? _detail!.voteAverage,
+                          size: 13,
+                          color: AppTheme.imdbYellow,
                         ),
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          if (_detail!.year.isNotEmpty)
-                            Text(
-                              _detail!.year,
-                              style: const TextStyle(color: Colors.white),
-                            ),
-                          if (_detail!.year.isNotEmpty)
-                            const SizedBox(width: 12),
-                          if (_imdbRating != null)
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                RatingBadge(
-                                  rating: _imdbRating!,
-                                  size: 14,
-                                  color: AppTheme.imdbYellow,
-                                ),
-                              ],
-                            )
-                          else
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                RatingBadge(
-                                  rating: _detail!.voteAverage,
-                                  size: 14,
-                                  color: AppTheme.imdbYellow,
-                                ),
-                              ],
-                            ),
-                        ],
-                      ),
-                    ],
-                  ),
+                      ],
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ],
