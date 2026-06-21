@@ -68,40 +68,16 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _fetchImdbRatings() async {
     final allItems = [..._trending, ..._popularMovies, ..._popularTv];
     if (allItems.isEmpty) return;
-
-    final staleIds = ImdbCacheService.instance.filterStale(
-      allItems.map((e) => e.id).toSet(),
+    await ImdbCacheService.batchFetchImdbRatings(
+      items: allItems,
+      omdbService: _omdbService,
+      onUpdate: (ratings) {
+        _imdbRatings
+          ..clear()
+          ..addAll(ratings);
+        if (mounted) setState(() {});
+      },
     );
-
-    for (final item in allItems) {
-      if (ImdbCacheService.instance.isFresh(item.id)) {
-        final cached = ImdbCacheService.instance.get(item.id);
-        if (cached != null) _imdbRatings[item.id] = cached;
-      }
-    }
-    if (staleIds.isEmpty) {
-      if (mounted) setState(() {});
-      return;
-    }
-
-    final staleItems = allItems.where((e) => staleIds.contains(e.id)).toList();
-
-    for (var i = 0; i < staleItems.length; i += 5) {
-      final batch = staleItems.skip(i).take(5).toList();
-      await Future.wait(
-        batch.map((item) async {
-          final rating = await _omdbService.searchByTitle(
-            item.displayTitle,
-            item.year,
-          );
-          if (rating != null) {
-            await ImdbCacheService.instance.put(item.id, rating);
-            _imdbRatings[item.id] = rating;
-          }
-        }),
-      );
-      if (mounted) setState(() {});
-    }
   }
 
   @override

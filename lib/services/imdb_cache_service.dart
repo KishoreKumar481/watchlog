@@ -1,4 +1,6 @@
 import 'package:hive_flutter/hive_flutter.dart';
+import '../models/media_item.dart';
+import 'omdb_service.dart';
 
 class ImdbCacheService {
   static const String _boxName = 'imdb_cache';
@@ -41,9 +43,58 @@ class ImdbCacheService {
     await _tsBox.put(tmdbId.toString(), DateTime.now().millisecondsSinceEpoch);
   }
 
-  Set<int> filterMissing(Set<int> ids) =>
-      ids.where((id) => !_box.containsKey(id.toString())).toSet();
+  Set<int> filterMissing(
+    Set<int> ids,
+  ) => // only returns IDs not in cache at all
+  ids
+      .where((id) => !_box.containsKey(id.toString()))
+      .toSet(); // if _box contains id, it returns true but !_box makes it false and discards it.
 
   Set<int> filterStale(Set<int> ids) =>
-      ids.where((id) => !_box.containsKey(id.toString()) || !isFresh(id)).toSet();
+      ids // returns IDs that are missing OR older than 7 days
+          .where((id) => !_box.containsKey(id.toString()) || !isFresh(id))
+          .toSet();
+
+  static Future<void> batchFetchImdbRatings({
+    required List<MediaItem> items,
+    required OmdbService omdbService,
+    required void Function(Map<int, double> ratings)
+    onUpdate, // callback when ratings update
+    Future<bool> Function()? isCancelled, // optional cancel check
+  }) async {
+    final ratings = <int, double>{};
+    final instance = ImdbCacheService.instance;
+
+    for (final item in items) {
+      if (instance.isFresh(item.id)) {
+        final cached = instance.get(item.id);
+        if (cached != null)
+          ratings[item.id] = cached; // from hive cache no api calls
+      }
+    }
+    onUpdate(Map.unmodifiable(ratings));
+
+    final staleIds = instance.filterStale(items.map((e) => e.id).toSet());
+    if (staleIds.isEmpty) return;
+    final staleItems = items.where((e) => staleIds.contains(e.id)).toList();
+
+    for (var i = 0; i < staleItems.length; i += 5) {
+      if (isCancelled != null && await isCancelled()) return;
+      final batch = staleItems.skip(i).take(5).toList();
+      await Future.wait(
+        batch.map((item) async {
+          final rating = await omdbService.searchByTitle(
+            item.displayTitle,
+            item.year,
+          );
+          if (rating != null) {
+            await instance.put(item.id, rating);
+            ratings[item.id] = rating;
+          }
+        }),
+      );
+      if (isCancelled != null && await isCancelled()) return;
+      onUpdate(Map.unmodifiable(ratings));
+    }
+  }
 }

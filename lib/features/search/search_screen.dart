@@ -5,6 +5,8 @@ import '../../core/theme.dart';
 import '../../core/shared_widgets.dart';
 import '../../models/media_item.dart';
 import '../../services/tmdb_service.dart';
+import '../../services/omdb_service.dart';
+import '../../services/imdb_cache_service.dart';
 import '../../core/constants.dart';
 
 class SearchScreen extends StatefulWidget {
@@ -17,6 +19,7 @@ class SearchScreen extends StatefulWidget {
 class _SearchScreenState extends State<SearchScreen>
     with SingleTickerProviderStateMixin {
   final TmdbService _tmdbService = TmdbService();
+  final OmdbService _omdbService = OmdbService();
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _focusNode = FocusNode();
   Timer? _debounce;
@@ -25,6 +28,8 @@ class _SearchScreenState extends State<SearchScreen>
   List<MediaItem> _results = [];
   bool _isLoading = false;
   String? _error;
+  Map<int, double> _imdbRatings = {};
+  int _searchGen = 0;
 
   final List<_FilterTab> _tabs = const [
     _FilterTab('All', 'all'),
@@ -57,6 +62,7 @@ class _SearchScreenState extends State<SearchScreen>
   }
 
   Future<void> _search(String query) async {
+    final gen = ++_searchGen; // increment and capture current value
     if (query.trim().isEmpty) {
       setState(() {
         _results = [];
@@ -74,18 +80,19 @@ class _SearchScreenState extends State<SearchScreen>
         query: query.trim(),
         type: _activeFilter,
       );
-      if (!mounted) return;
+      if (!mounted || gen != _searchGen) return; // stale check
       setState(() {
         _results = results;
         _isLoading = false;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || gen != _searchGen) return;
       setState(() {
         _isLoading = false;
         _error = e.toString();
       });
     }
+    _fetchImdbRatings(gen);
   }
 
   void _onFilterChanged(String filter) {
@@ -95,6 +102,20 @@ class _SearchScreenState extends State<SearchScreen>
     if (_searchController.text.trim().isNotEmpty) {
       _search(_searchController.text);
     }
+  }
+
+  Future<void> _fetchImdbRatings(int gen) async {
+    if (_results.isEmpty) return;
+    await ImdbCacheService.batchFetchImdbRatings(
+      items: _results,
+      omdbService: _omdbService,
+      onUpdate: (ratings) {
+        if (gen != _searchGen) return; // new search started? discard
+        _imdbRatings = ratings;
+        if (mounted) setState(() {});
+      },
+      isCancelled: () async => gen != _searchGen,
+    );
   }
 
   @override
@@ -267,7 +288,10 @@ class _SearchScreenState extends State<SearchScreen>
                       ],
                     ),
                     const SizedBox(height: 6),
-                    RatingBadge(rating: item.voteAverage, size: 14),
+                    RatingBadge(
+                      rating: _imdbRatings[item.id] ?? item.voteAverage,
+                      size: 14,
+                    ),
                   ],
                 ),
               ),
