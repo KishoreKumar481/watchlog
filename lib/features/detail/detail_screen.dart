@@ -231,6 +231,7 @@ class _DetailScreenState extends State<DetailScreen> {
       await _dbService.addOrUpdate(entry);
       setState(() {
         _watchEntry = entry;
+        _isInWatchlist = false;
       });
     }
     final entry = _dbService.getByTmdbId(widget.id.toString()) ?? _watchEntry;
@@ -269,6 +270,7 @@ class _DetailScreenState extends State<DetailScreen> {
     setState(() {
       _watchEntry = _dbService.getByTmdbId(widget.id.toString());
       _isWatched = newWatchedState;
+      _isInWatchlist = false;
     });
   }
 
