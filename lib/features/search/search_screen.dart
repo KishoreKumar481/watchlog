@@ -225,6 +225,7 @@ class _SearchScreenState extends State<SearchScreen>
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: () {
+          _focusNode.unfocus();
           final type = item.mediaType == 'anime' || item.type == 'tv'
               ? 'tv'
               : 'movie';
