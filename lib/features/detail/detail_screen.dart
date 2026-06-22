@@ -40,6 +40,7 @@ class _DetailScreenState extends State<DetailScreen> {
   int _selectedSeason = 1;
   int _totalSeasons = 0;
   bool _isLoading = true;
+  bool _isLoadingEpisodes = false;
   String? _error;
   WatchEntry? _watchEntry;
   bool _isInWatchlist = false;
@@ -125,6 +126,9 @@ class _DetailScreenState extends State<DetailScreen> {
   }
 
   Future<void> _loadSeasonEpisodes(int seasonNumber) async {
+    if (!TmdbService.hasCachedSeason(widget.id, seasonNumber)) {
+      setState(() => _isLoadingEpisodes = true);
+    }
     try {
       final season = await _tmdbService.getSeasonDetail(
         widget.id,
@@ -134,8 +138,12 @@ class _DetailScreenState extends State<DetailScreen> {
       setState(() {
         _episodes = season.episodes;
         _selectedSeason = seasonNumber;
+        _isLoadingEpisodes = false;
       });
-    } catch (_) {}
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _isLoadingEpisodes = false);
+    }
   }
 
   void _toggleWatchlist() async {
@@ -714,6 +722,9 @@ class _DetailScreenState extends State<DetailScreen> {
   }
 
   Widget _buildEpisodeTracker() {
+    if (_isLoadingEpisodes) {
+      return const EpisodeTrackerShimmer();
+    }
     if (_episodes.isEmpty) {
       return const Padding(
         padding: EdgeInsets.all(16),
@@ -771,7 +782,6 @@ class _DetailScreenState extends State<DetailScreen> {
               final episode = _episodes[index];
               final watched = _isEpisodeWatched(episode.episodeNumber);
               return Card(
-                margin: const EdgeInsets.symmetric(vertical: 3),
                 child: InkWell(
                   onTap: () => _toggleEpisode(episode.episodeNumber),
                   borderRadius: BorderRadius.circular(12),
