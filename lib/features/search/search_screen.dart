@@ -30,6 +30,7 @@ class _SearchScreenState extends State<SearchScreen>
   String? _error;
   Map<int, double> _imdbRatings = {};
   int _searchGen = 0;
+  String _lastSearchedText = '';
 
   final List<_FilterTab> _tabs = const [
     _FilterTab('All', 'all'),
@@ -54,14 +55,14 @@ class _SearchScreenState extends State<SearchScreen>
   }
 
   void _onSearchChanged() {
+    final text = _searchController.text;
+    if (text.trim() == _lastSearchedText) return;
     _debounce?.cancel();
-    _debounce = Timer(
-      AppConstants.searchDebounce,
-      () => _search(_searchController.text),
-    );
+    _debounce = Timer(AppConstants.searchDebounce, () => _search(text));
   }
 
   Future<void> _search(String query) async {
+    _lastSearchedText = query.trim();
     final gen = ++_searchGen; // increment and capture current value
     if (query.trim().isEmpty) {
       setState(() {
@@ -137,6 +138,7 @@ class _SearchScreenState extends State<SearchScreen>
                     ? IconButton(
                         icon: const Icon(Icons.clear),
                         onPressed: () {
+                          _lastSearchedText = '';
                           _searchController.clear();
                           _focusNode.unfocus();
                         },
