@@ -53,6 +53,12 @@ class _DetailScreenState extends State<DetailScreen> {
       _detail = cachedDetail;
       _credits = TmdbService.getCachedCredits(widget.id, widget.type);
       _isLoading = false;
+      final existing = _dbService.getByTmdbId(widget.id.toString());
+      if (existing != null) {
+        _watchEntry = existing;
+        _isInWatchlist = existing.status != 'completed';
+        _isWatched = existing.status == 'completed';
+      }
     }
     _loadDetail();
   }
