@@ -68,8 +68,9 @@ class ImdbCacheService {
     for (final item in items) {
       if (instance.isFresh(item.id)) {
         final cached = instance.get(item.id);
-        if (cached != null)
+        if (cached != null) {
           ratings[item.id] = cached; // from hive cache no api calls
+        }
       }
     }
     onUpdate(Map.unmodifiable(ratings));

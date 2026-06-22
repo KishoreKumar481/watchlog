@@ -62,7 +62,7 @@ class _SearchScreenState extends State<SearchScreen>
     _debounce = Timer(AppConstants.searchDebounce, () => _search(text));
   }
 
-  Future<void> _search(String query, {bool skipLoading = false}) async {
+  Future<void> _search(String query) async {
     _lastSearchedText = query.trim();
     final gen = ++_searchGen; // increment and capture current value
     if (query.trim().isEmpty) {
@@ -84,12 +84,10 @@ class _SearchScreenState extends State<SearchScreen>
       _fetchImdbRatings(gen);
       return;
     }
-    if (!skipLoading) {
-      setState(() {
-        _isLoading = true;
-        _error = null;
-      });
-    }
+    setState(() {
+      _isLoading = true;
+      _error = null;
+    });
     try {
       final results = await _tmdbService.search(
         query: query.trim(),
@@ -116,7 +114,7 @@ class _SearchScreenState extends State<SearchScreen>
       _activeFilter = filter;
     });
     if (_searchController.text.trim().isNotEmpty) {
-      _search(_searchController.text, skipLoading: true);
+      _search(_searchController.text);
     }
   }
 
