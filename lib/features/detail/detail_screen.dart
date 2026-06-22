@@ -284,7 +284,7 @@ class _DetailScreenState extends State<DetailScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
+          ? const DetailShimmer()
           : _error != null
           ? ErrorWidgetCustom(message: _error!, onRetry: _loadDetail)
           : _buildContent(),
