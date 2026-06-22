@@ -31,6 +31,7 @@ class _SearchScreenState extends State<SearchScreen>
   Map<int, double> _imdbRatings = {};
   int _searchGen = 0;
   String _lastSearchedText = '';
+  final Map<String, List<MediaItem>> _resultCache = {};
 
   final List<_FilterTab> _tabs = const [
     _FilterTab('All', 'all'),
@@ -61,7 +62,7 @@ class _SearchScreenState extends State<SearchScreen>
     _debounce = Timer(AppConstants.searchDebounce, () => _search(text));
   }
 
-  Future<void> _search(String query) async {
+  Future<void> _search(String query, {bool skipLoading = false}) async {
     _lastSearchedText = query.trim();
     final gen = ++_searchGen; // increment and capture current value
     if (query.trim().isEmpty) {
@@ -72,15 +73,29 @@ class _SearchScreenState extends State<SearchScreen>
       });
       return;
     }
-    setState(() {
-      _isLoading = true;
-      _error = null;
-    });
+    final cacheKey = '${query.trim()}|$_activeFilter';
+    final cached = _resultCache[cacheKey];
+    if (cached != null) {
+      if (!mounted || gen != _searchGen) return;
+      setState(() {
+        _results = cached;
+        _isLoading = false;
+      });
+      _fetchImdbRatings(gen);
+      return;
+    }
+    if (!skipLoading) {
+      setState(() {
+        _isLoading = true;
+        _error = null;
+      });
+    }
     try {
       final results = await _tmdbService.search(
         query: query.trim(),
         type: _activeFilter,
       );
+      _resultCache[cacheKey] = results;
       if (!mounted || gen != _searchGen) return; // stale check
       setState(() {
         _results = results;
@@ -101,7 +116,7 @@ class _SearchScreenState extends State<SearchScreen>
       _activeFilter = filter;
     });
     if (_searchController.text.trim().isNotEmpty) {
-      _search(_searchController.text);
+      _search(_searchController.text, skipLoading: true);
     }
   }
 
@@ -138,6 +153,7 @@ class _SearchScreenState extends State<SearchScreen>
                     ? IconButton(
                         icon: const Icon(Icons.clear),
                         onPressed: () {
+                          _resultCache.clear();
                           _lastSearchedText = '';
                           _searchController.clear();
                           _focusNode.unfocus();
