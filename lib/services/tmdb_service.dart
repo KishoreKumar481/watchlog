@@ -5,6 +5,23 @@ import '../models/cast_crew.dart';
 import '../core/constants.dart';
 
 class TmdbService {
+  static final _detailCache = <String, MediaDetail>{};
+  static final _creditsCache = <String, Credits>{};
+  static final _seasonCache = <String, SeasonDetail>{};
+
+  static String _detailKey(int id, String type) => '${type}_$id';
+  static String _seasonKey(int tvId, int season) => '${tvId}_$season';
+
+  static MediaDetail? getCachedDetail(int id, String type) {
+    final key = _detailKey(id, type);
+    return _detailCache[key];
+  }
+
+  static Credits? getCachedCredits(int id, String type) {
+    final key = _detailKey(id, type);
+    return _creditsCache[key];
+  }
+
   final ApiClient _client = ApiClient();
 
   Future<List<MediaItem>> getTrending({
@@ -72,23 +89,35 @@ class TmdbService {
   }
 
   Future<MediaDetail> getDetail(int id, {String type = 'movie'}) async {
+    final key = _detailKey(id, type);
+    if (_detailCache.containsKey(key)) return _detailCache[key]!;
     final endpoint = type == 'tv' || type == 'anime' ? '/tv/$id' : '/movie/$id';
     final data = await _client.tmdbGet(
       endpoint,
       params: {'append_to_response': 'external_ids'},
     );
-    return MediaDetail.fromJson(data, type: type);
+    final detail = MediaDetail.fromJson(data, type: type);
+    _detailCache[key] = detail;
+    return detail;
   }
 
   Future<SeasonDetail> getSeasonDetail(int tvId, int seasonNumber) async {
+    final key = _seasonKey(tvId, seasonNumber);
+    if (_seasonCache.containsKey(key)) return _seasonCache[key]!;
     final data = await _client.tmdbGet('/tv/$tvId/season/$seasonNumber');
-    return SeasonDetail.fromJson(data);
+    final detail = SeasonDetail.fromJson(data);
+    _seasonCache[key] = detail;
+    return detail;
   }
 
   Future<Credits> getCredits(int id, {String type = 'movie'}) async {
+    final key = _detailKey(id, type);
+    if (_creditsCache.containsKey(key)) return _creditsCache[key]!;
     final endpoint = type == 'tv' ? '/tv/$id/credits' : '/movie/$id/credits';
     final data = await _client.tmdbGet(endpoint);
-    return Credits.fromJson(data);
+    final credits = Credits.fromJson(data);
+    _creditsCache[key] = credits;
+    return credits;
   }
 
   String _searchEndpoint(String type) {

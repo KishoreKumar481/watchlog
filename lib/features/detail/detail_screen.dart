@@ -48,14 +48,22 @@ class _DetailScreenState extends State<DetailScreen> {
   @override
   void initState() {
     super.initState();
+    final cachedDetail = TmdbService.getCachedDetail(widget.id, widget.type);
+    if (cachedDetail != null) {
+      _detail = cachedDetail;
+      _credits = TmdbService.getCachedCredits(widget.id, widget.type);
+      _isLoading = false;
+    }
     _loadDetail();
   }
 
   Future<void> _loadDetail() async {
-    setState(() {
-      _isLoading = true;
-      _error = null;
-    });
+    if (_detail == null) {
+      setState(() {
+        _isLoading = true;
+        _error = null;
+      });
+    }
     try {
       final detail = await _tmdbService.getDetail(widget.id, type: widget.type);
       final credits = await _tmdbService.getCredits(
