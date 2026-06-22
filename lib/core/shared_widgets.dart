@@ -337,6 +337,8 @@ class DetailShimmer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final screenHeight = MediaQuery.of(context).size.height;
+    final headerHeight = (screenHeight * 0.32).clamp(220.0, 280.0);
     return Shimmer.fromColors(
       baseColor: const Color(0xFF2A2A2A),
       highlightColor: const Color(0xFF3A3A3A),
@@ -345,11 +347,11 @@ class DetailShimmer extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             SizedBox(
-              height: 250,
+              height: headerHeight,
               width: double.infinity,
               child: Stack(
                 children: [
-                  Container(height: 250, color: Colors.grey[300]),
+                  Container(height: headerHeight, color: Colors.grey[300]),
                   Positioned(
                     bottom: 16,
                     left: 16,
