@@ -49,13 +49,18 @@ class TmdbService {
 
     final params = <String, dynamic>{'query': query, 'page': page};
     if (type == 'anime') {
-      params['with_genres'] = AppConstants.animeGenreId.toString();
-      final data = await _client.tmdbGet('/discover/tv', params: params);
+      final data = await _client.tmdbGet(
+        '/search/tv',
+        params: {'query': query, 'page': page},
+      );
       final results = data['results'] as List? ?? [];
-      return results.map((e) {
-        final item = MediaItem.fromJson(e);
-        return item;
-      }).toList();
+      return results
+          .map((e) => MediaItem.fromJson(e))
+          .where(
+            (item) =>
+                item.genreIds?.contains(AppConstants.animeGenreId) ?? false,
+          )
+          .toList();
     }
 
     final data = await _client.tmdbGet(
