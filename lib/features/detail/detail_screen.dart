@@ -54,11 +54,20 @@ class _DetailScreenState extends State<DetailScreen> {
       _detail = cachedDetail;
       _credits = TmdbService.getCachedCredits(widget.id, widget.type);
       _isLoading = false;
+      _totalSeasons = cachedDetail.numberOfSeasons ?? 0;
       final existing = _dbService.getByTmdbId(widget.id.toString());
       if (existing != null) {
         _watchEntry = existing;
         _isInWatchlist = existing.status != 'completed';
         _isWatched = existing.status == 'completed';
+      }
+      if (cachedDetail.isSeries) {
+        final seasonNum = existing?.currentSeason ?? 1;
+        final cachedSeason = TmdbService.getCachedSeason(widget.id, seasonNum);
+        if (cachedSeason != null) {
+          _selectedSeason = seasonNum;
+          _episodes = cachedSeason.episodes;
+        }
       }
     }
     _loadDetail();

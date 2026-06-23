@@ -25,6 +25,9 @@ class TmdbService {
   static bool hasCachedSeason(int tvId, int season) =>
       _seasonCache.containsKey(_seasonKey(tvId, season));
 
+  static SeasonDetail? getCachedSeason(int tvId, int season) =>
+      _seasonCache[_seasonKey(tvId, season)];
+
   final ApiClient _client = ApiClient();
 
   Future<List<MediaItem>> getTrending({
