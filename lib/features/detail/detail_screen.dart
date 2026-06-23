@@ -45,10 +45,13 @@ class _DetailScreenState extends State<DetailScreen> {
   WatchEntry? _watchEntry;
   bool _isInWatchlist = false;
   bool _isWatched = false;
+  final ScrollController _scrollController = ScrollController();
+  bool _showAppbar = false;
 
   @override
   void initState() {
     super.initState();
+    _scrollController.addListener(_onScroll);
     final cachedDetail = TmdbService.getCachedDetail(widget.id, widget.type);
     if (cachedDetail != null) {
       _detail = cachedDetail;
@@ -311,6 +314,19 @@ class _DetailScreenState extends State<DetailScreen> {
     return _watchEntry!.episodeWatchedMap[key] ?? false;
   }
 
+  void _onScroll() {
+    final show = _scrollController.offset > 120;
+    if (show != _showAppbar) {
+      setState(() => _showAppbar = show);
+    }
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -324,21 +340,68 @@ class _DetailScreenState extends State<DetailScreen> {
 
   Widget _buildContent() {
     if (_detail == null) return const SizedBox.shrink();
-    return SingleChildScrollView(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _buildHeader(),
-          _buildActionButtons(),
-          _buildInfoSection(),
-          _buildOverview(),
-          _buildCast(),
-          if (_detail!.isSeries) _buildSeasonSelector(),
-          if (_detail!.isSeries) _buildEpisodeTracker(),
-          if (_detail!.isSeries && _episodes.length > 1) _buildSeasonChart(),
-          const SizedBox(height: 24),
-        ],
-      ),
+    return Stack(
+      children: [
+        CustomScrollView(
+          controller: _scrollController,
+          slivers: [
+            SliverToBoxAdapter(child: _buildHeader()),
+            SliverToBoxAdapter(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildActionButtons(),
+                  _buildInfoSection(),
+                  _buildOverview(),
+                  _buildCast(),
+                  if (_detail!.isSeries) _buildSeasonSelector(),
+                  if (_detail!.isSeries) _buildEpisodeTracker(),
+                  if (_detail!.isSeries && _episodes.length > 1)
+                    _buildSeasonChart(),
+                  const SizedBox(height: 24),
+                ],
+              ),
+            ),
+          ],
+        ),
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          child: AnimatedSlide(
+            offset: _showAppbar ? Offset.zero : const Offset(0, -1),
+            duration: const Duration(milliseconds: 200),
+            child: Container(
+              color: Colors.black,
+              child: SafeArea(
+                bottom: false,
+                child: SizedBox(
+                  height: kToolbarHeight,
+                  child: Row(
+                    children: [
+                      IconButton(
+                        icon: const Icon(Icons.arrow_back, color: Colors.white),
+                        onPressed: () => Navigator.pop(context),
+                      ),
+                      Expanded(
+                        child: Text(
+                          _detail!.displayTitle,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 18,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      const SizedBox(width: 48),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -349,7 +412,7 @@ class _DetailScreenState extends State<DetailScreen> {
     return Stack(
       clipBehavior: Clip.none,
       children: [
-        // 1. Backdrop — fixed height instead of AspectRatio
+        // 1. Backdrop
         SizedBox(
           height: headerHeight,
           width: double.infinity,
@@ -400,7 +463,7 @@ class _DetailScreenState extends State<DetailScreen> {
           ),
         ),
 
-        // 4. Poster + title — always at bottom of header
+        // 4. Poster + title
         Positioned(
           bottom: 16,
           left: 16,
