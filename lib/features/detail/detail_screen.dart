@@ -368,10 +368,12 @@ class _DetailScreenState extends State<DetailScreen> {
           top: 0,
           left: 0,
           right: 0,
-          child: AnimatedSlide(
-            offset: _showAppbar ? Offset.zero : const Offset(0, -1),
-            duration: const Duration(milliseconds: 200),
-            child: Container(
+          child: IgnorePointer(
+            ignoring: !_showAppbar,
+            child: AnimatedOpacity(
+              opacity: _showAppbar ? 1.0 : 0.0,
+              duration: const Duration(milliseconds: 200),
+              child: Container(
               color: Colors.black,
               child: SafeArea(
                 bottom: false,
@@ -399,6 +401,7 @@ class _DetailScreenState extends State<DetailScreen> {
                 ),
               ),
             ),
+          ),
           ),
         ),
       ],
