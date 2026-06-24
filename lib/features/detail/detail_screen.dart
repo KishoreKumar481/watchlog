@@ -219,6 +219,7 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
         ..showSnackBar(const SnackBar(content: Text('Unmarked as watched')));
     } else {
       entry.status = 'completed';
+      entry.completedDate = DateTime.now();
 
       if (_detail!.isSeries && _totalSeasons > 0) {
         try {
@@ -295,6 +296,7 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
           totalEpisodes > 0) {
         if (updated.watchedEpisodeCount >= totalEpisodes) {
           updated.status = 'completed';
+          updated.completedDate = DateTime.now();
           await updated.save();
           newWatchedState = true;
         }

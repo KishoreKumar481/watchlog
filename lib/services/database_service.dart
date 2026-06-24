@@ -68,6 +68,7 @@ class DatabaseService {
     if (entry != null) {
       entry.status = status;
       entry.lastUpdated = DateTime.now();
+      if (status == 'completed') entry.completedDate = DateTime.now();
       await entry.save();
     }
   }

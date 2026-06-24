@@ -14,6 +14,7 @@ class WatchEntry extends HiveObject {
   Map<String, bool> episodeWatchedMap;
   DateTime dateAdded;
   DateTime lastUpdated;
+  DateTime? completedDate;
 
   WatchEntry({
     required this.tmdbId,
@@ -28,6 +29,7 @@ class WatchEntry extends HiveObject {
     Map<String, bool>? episodeWatchedMap,
     DateTime? dateAdded,
     DateTime? lastUpdated,
+    this.completedDate,
   }) : episodeWatchedMap = episodeWatchedMap ?? {},
        dateAdded = dateAdded ?? DateTime.now(),
        lastUpdated = lastUpdated ?? DateTime.now();
@@ -58,6 +60,7 @@ class WatchEntry extends HiveObject {
     'episodeWatchedMap': episodeWatchedMap,
     'dateAdded': dateAdded.toIso8601String(),
     'lastUpdated': lastUpdated.toIso8601String(),
+    'completedDate': completedDate?.toIso8601String(),
   };
 
   factory WatchEntry.fromJson(Map<String, dynamic> json) => WatchEntry(
@@ -77,6 +80,7 @@ class WatchEntry extends HiveObject {
         {},
     dateAdded: DateTime.tryParse(json['dateAdded'] ?? '') ?? DateTime.now(),
     lastUpdated: DateTime.tryParse(json['lastUpdated'] ?? '') ?? DateTime.now(),
+    completedDate: DateTime.tryParse(json['completedDate'] ?? ''),
   );
 }
 
@@ -101,7 +105,17 @@ class WatchEntryAdapter extends TypeAdapter<WatchEntry> {
       ),
       dateAdded: DateTime.fromMillisecondsSinceEpoch(reader.readInt()),
       lastUpdated: DateTime.fromMillisecondsSinceEpoch(reader.readInt()),
+      completedDate: _readCompletedDate(reader),
     );
+  }
+
+  DateTime? _readCompletedDate(BinaryReader reader) {
+    try {
+      final ts = reader.readInt();
+      return ts >= 0 ? DateTime.fromMillisecondsSinceEpoch(ts) : null;
+    } catch (_) {
+      return null;
+    }
   }
 
   @override
@@ -118,6 +132,7 @@ class WatchEntryAdapter extends TypeAdapter<WatchEntry> {
     writer.writeMap(obj.episodeWatchedMap);
     writer.writeInt(obj.dateAdded.millisecondsSinceEpoch);
     writer.writeInt(obj.lastUpdated.millisecondsSinceEpoch);
+    writer.writeInt(obj.completedDate?.millisecondsSinceEpoch ?? -1);
   }
 }
 

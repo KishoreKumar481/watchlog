@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import '../../core/theme.dart';
 import '../../core/shared_widgets.dart';
 import '../../models/watch_entry.dart';
@@ -224,7 +225,9 @@ class _TrackerScreenState extends ConsumerState<TrackerScreen>
                           ),
                           const SizedBox(width: 8),
                           Text(
-                            entry.progressText,
+                            entry.status == 'completed' && entry.type == 'movie'
+                                ? '${entry.progressText} • ${DateFormat.yMMMd().format(entry.completedDate ?? entry.lastUpdated)}'
+                                : entry.progressText,
                             style: const TextStyle(
                               fontSize: 12,
                               color: Colors.grey,
@@ -237,7 +240,7 @@ class _TrackerScreenState extends ConsumerState<TrackerScreen>
                         Row(
                           children: [
                             Text(
-                              '${entry.watchedEpisodeCount} eps watched',
+                              '${entry.watchedEpisodeCount} eps watched${entry.status == 'completed' ? ' • ${DateFormat.yMMMd().format(entry.completedDate ?? entry.lastUpdated)}' : ''}',
                               style: const TextStyle(
                                 fontSize: 12,
                                 color: Colors.grey,
