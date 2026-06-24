@@ -221,20 +221,15 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
       entry.status = 'completed';
       entry.completedDate = DateTime.now();
 
-      if (_detail!.isSeries && _totalSeasons > 0) {
-        try {
-          final seasonFutures = List.generate(_totalSeasons, (i) {
-            return _tmdbService.getSeasonDetail(widget.id, i + 1);
-          });
-          final seasons = await Future.wait(seasonFutures);
-          final allEpisodes = <String, bool>{};
-          for (final season in seasons) {
-            for (final ep in season.episodes) {
-              allEpisodes['S${season.seasonNumber}E${ep.episodeNumber}'] = true;
-            }
+      if (_detail!.isSeries && _detail!.seasons.isNotEmpty) {
+        final allEpisodes = <String, bool>{};
+        for (final season in _detail!.seasons) {
+          if (season.seasonNumber == 0) continue;
+          for (int e = 1; e <= season.episodeCount; e++) {
+            allEpisodes['S${season.seasonNumber}E$e'] = true;
           }
-          entry.episodeWatchedMap = allEpisodes;
-        } catch (_) {}
+        }
+        entry.episodeWatchedMap = allEpisodes;
       }
 
       await ref.read(watchlistProvider.notifier).addOrUpdate(entry);
@@ -561,9 +556,7 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
               label: Text(_isInWatchlist ? 'In Watchlist' : 'Add to Watchlist'),
               onPressed:
                   (_isWatched ||
-                      (_watchEntry != null &&
-                          !_isInWatchlist &&
-                          _watchEntry!.watchedEpisodeCount > 0))
+                      (_watchEntry != null && _watchEntry!.watchedEpisodeCount > 0))
                   ? null
                   : _toggleWatchlist,
               style: ElevatedButton.styleFrom(

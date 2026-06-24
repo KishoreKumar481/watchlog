@@ -54,6 +54,18 @@ class MediaItem {
   }
 }
 
+class SeasonInfo {
+  final int seasonNumber;
+  final int episodeCount;
+
+  SeasonInfo({required this.seasonNumber, required this.episodeCount});
+
+  factory SeasonInfo.fromJson(Map<String, dynamic> json) => SeasonInfo(
+    seasonNumber: json['season_number'] ?? 0,
+    episodeCount: json['episode_count'] ?? 0,
+  );
+}
+
 class MediaDetail {
   final int id;
   final String? title;
@@ -71,6 +83,7 @@ class MediaDetail {
   final String? imdbId;
   final String? status;
   final String? tagline;
+  final List<SeasonInfo> seasons;
 
   MediaDetail({
     required this.id,
@@ -89,6 +102,7 @@ class MediaDetail {
     this.imdbId,
     this.status,
     this.tagline,
+    this.seasons = const [],
   });
 
   factory MediaDetail.fromJson(Map<String, dynamic> json, {String? type}) {
@@ -111,6 +125,10 @@ class MediaDetail {
       imdbId: json['external_ids']?['imdb_id'] ?? json['imdb_id'], // covering two endpoints
       status: json['status'],
       tagline: json['tagline'],
+      seasons: (json['seasons'] as List?)
+              ?.map((e) => SeasonInfo.fromJson(e))
+              .toList() ??
+          [],
     );
   }
 

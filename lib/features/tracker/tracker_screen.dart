@@ -5,6 +5,7 @@ import '../../core/theme.dart';
 import '../../core/shared_widgets.dart';
 import '../../models/watch_entry.dart';
 import '../../providers/watchlist_providers.dart';
+import '../../providers/tmdb_providers.dart';
 import '../../core/constants.dart';
 
 class TrackerScreen extends ConsumerStatefulWidget {
@@ -67,6 +68,25 @@ class _TrackerScreenState extends ConsumerState<TrackerScreen>
   }
 
   Future<void> _changeStatus(WatchEntry entry, String newStatus) async {
+    if (newStatus == 'completed' && entry.type != 'movie') {
+      final tmdbService = ref.read(tmdbServiceProvider);
+      final tmdbId = int.tryParse(entry.tmdbId) ?? 0;
+      try {
+        final detail = await tmdbService.getDetail(tmdbId, type: 'tv');
+        if (detail.seasons.isNotEmpty) {
+          final allEpisodes = <String, bool>{};
+          for (final season in detail.seasons) {
+            if (season.seasonNumber == 0) continue;
+            for (int e = 1; e <= season.episodeCount; e++) {
+              allEpisodes['S${season.seasonNumber}E$e'] = true;
+            }
+          }
+          entry.episodeWatchedMap = allEpisodes;
+        }
+      } catch (_) {
+        // fall through — mark completed without episode data
+      }
+    }
     await ref.read(watchlistProvider.notifier).updateStatus(entry, newStatus);
   }
 
@@ -129,10 +149,7 @@ class _TrackerScreenState extends ConsumerState<TrackerScreen>
                 ],
               ),
             )
-          : RefreshIndicator(
-              onRefresh: () async {},
-              child: _buildList(),
-            ),
+          : RefreshIndicator(onRefresh: () async {}, child: _buildList()),
     );
   }
 
@@ -277,7 +294,7 @@ class _TrackerScreenState extends ConsumerState<TrackerScreen>
                     if (entry.status != 'plan_to_watch')
                       const PopupMenuItem(
                         value: 'plan_to_watch',
-                        child: Text('Plan to Watch'),
+                        child: Text('Planned'),
                       ),
                     if (entry.status != 'dropped')
                       const PopupMenuItem(
