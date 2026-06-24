@@ -2,38 +2,37 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 import '../../core/theme.dart';
 import '../../models/watch_entry.dart';
+import '../../providers/watchlist_providers.dart';
 import '../../services/database_service.dart';
 
-class ProfileScreen extends StatefulWidget {
+class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
 
   @override
-  State<ProfileScreen> createState() => _ProfileScreenState();
+  ConsumerState<ProfileScreen> createState() => _ProfileScreenState();
 }
 
-class _ProfileScreenState extends State<ProfileScreen> {
-  final DatabaseService _dbService = DatabaseService.instance;
-  List<WatchEntry> _entries = [];
-  List<WatchEntry> _recent = [];
+class _ProfileScreenState extends ConsumerState<ProfileScreen> {
+  List<WatchEntry> get _entries => ref.watch(watchlistProvider);
 
-  @override
-  void initState() {
-    super.initState();
-    _loadStats();
-  }
-
-  void _loadStats() {
-    setState(() {
-      _entries = _dbService.getAll();
-      _recent = _dbService.getRecentWatched();
-    });
+  List<WatchEntry> _getRecent() {
+    final watched = _entries
+        .where(
+          (e) => e.status == 'completed' || e.watchedEpisodeCount > 0,
+        )
+        .toList();
+    watched.sort((a, b) => b.lastUpdated.compareTo(a.lastUpdated));
+    return watched.take(10).toList();
   }
 
   @override
   Widget build(BuildContext context) {
+    final recent = _getRecent();
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Profile'),
@@ -54,7 +53,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             const SizedBox(height: 24),
             _buildGenreChart(),
             const SizedBox(height: 24),
-            _buildRecentlyWatched(),
+            _buildRecentlyWatched(recent),
             const SizedBox(height: 24),
           ],
         ),
@@ -63,6 +62,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Widget _buildStatsHeader() {
+    final db = DatabaseService.instance;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(20),
@@ -89,17 +89,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
               children: [
                 _buildStatItem(
                   Icons.movie,
-                  '${_dbService.totalMoviesWatched}',
+                  '${db.totalMoviesWatched}',
                   'Movies',
                 ),
                 _buildStatItem(
                   Icons.tv,
-                  '${_dbService.totalEpisodesWatched}',
+                  '${db.totalEpisodesWatched}',
                   'Episodes',
                 ),
                 _buildStatItem(
                   Icons.timer,
-                  _formatTime(_dbService.totalWatchTimeMinutes),
+                  _formatTime(db.totalWatchTimeMinutes),
                   'Watch Time',
                 ),
               ],
@@ -133,7 +133,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Widget _buildGenreChart() {
-    final genreCounts = _dbService.getGenreCounts(_entries);
+    final genreCounts = DatabaseService.instance.getGenreCounts(_entries);
     if (genreCounts.isEmpty) return const SizedBox.shrink();
 
     final colors = [
@@ -188,10 +188,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: genreCounts.entries.map((entry) {
-                      final c =
-                          colors[(genreCounts.keys.toList().indexOf(
-                                entry.key,
-                              )) %
+                      final c = colors[
+                          (genreCounts.keys.toList().indexOf(entry.key)) %
                               colors.length];
                       return Padding(
                         padding: const EdgeInsets.symmetric(vertical: 4),
@@ -225,8 +223,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Widget _buildRecentlyWatched() {
-    if (_recent.isEmpty) return const SizedBox.shrink();
+  Widget _buildRecentlyWatched(List<WatchEntry> recent) {
+    if (recent.isEmpty) return const SizedBox.shrink();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -235,8 +233,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
           style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 8),
-        ...List.generate(_recent.length.clamp(0, 5), (index) {
-          final entry = _recent[index];
+        ...List.generate(recent.length.clamp(0, 5), (index) {
+          final entry = recent[index];
           return ListTile(
             leading: ClipRRect(
               borderRadius: BorderRadius.circular(6),
@@ -302,11 +300,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
       for (final entry in _entries) {
         buffer.writeln(
           '${entry.tmdbId},${entry.type},"${entry.title}",${entry.status},${entry.imdbRating},${entry.watchedEpisodeCount},${entry.dateAdded.toIso8601String()}',
-        ); // title is wrapped in quotes in case it contains commas
+        );
       }
 
-      final directory =
-          await getApplicationDocumentsDirectory(); // it is from path_provider which gives the app's private documents folder
+      final directory = await getApplicationDocumentsDirectory();
       final file = File('${directory.path}/watchlog_export.csv');
       await file.writeAsString(buffer.toString());
 

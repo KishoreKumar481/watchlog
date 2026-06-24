@@ -1,76 +1,34 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../../core/theme.dart';
 import '../../core/shared_widgets.dart';
 import '../../models/media_item.dart';
-import '../../services/tmdb_service.dart';
-import '../../services/omdb_service.dart';
+import '../../providers/tmdb_providers.dart';
 import '../../services/imdb_cache_service.dart';
+import '../../services/omdb_service.dart';
 import '../../core/constants.dart';
 
-class HomeScreen extends StatefulWidget {
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
   @override
-  State<HomeScreen> createState() => _HomeScreenState();
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
-  final TmdbService _tmdbService = TmdbService();
-  final OmdbService _omdbService = OmdbService();
-  final List<MediaItem> _trending = [];
-  final List<MediaItem> _popularMovies = [];
-  final List<MediaItem> _popularTv = [];
+class _HomeScreenState extends ConsumerState<HomeScreen> {
   final Map<int, double> _imdbRatings = {};
-  bool _isLoading = true;
-  String? _error;
-
-  @override
-  void initState() {
-    super.initState();
-    _loadData();
-  }
-
-  Future<void> _loadData() async {
-    setState(() {
-      _isLoading = true;
-      _error = null;
-    });
-    try {
-      final results = await Future.wait([
-        _tmdbService.getTrending(type: 'all', page: 1),
-        _tmdbService.getPopular(type: 'movie', page: 1),
-        _tmdbService.getPopular(type: 'tv', page: 1),
-      ]);
-      if (!mounted) return;
-      setState(() {
-        _trending
-          ..clear()
-          ..addAll(results[0]);
-        _popularMovies
-          ..clear()
-          ..addAll(results[1]);
-        _popularTv
-          ..clear()
-          ..addAll(results[2]);
-        _isLoading = false;
-      });
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _isLoading = false;
-        _error = e.toString();
-      });
-    }
-    _fetchImdbRatings();
-  }
+  bool _imdbFetched = false;
 
   Future<void> _fetchImdbRatings() async {
-    final allItems = [..._trending, ..._popularMovies, ..._popularTv];
+    final trending = ref.read(trendingProvider).valueOrNull ?? [];
+    final movies = ref.read(popularMoviesProvider).valueOrNull ?? [];
+    final tv = ref.read(popularTvProvider).valueOrNull ?? [];
+    final allItems = [...trending, ...movies, ...tv];
     if (allItems.isEmpty) return;
     await ImdbCacheService.batchFetchImdbRatings(
       items: allItems,
-      omdbService: _omdbService,
+      omdbService: OmdbService(),
       onUpdate: (ratings) {
         _imdbRatings
           ..clear()
@@ -80,45 +38,93 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  void _triggerImdbFetch() {
+    if (_imdbFetched) return;
+    _imdbFetched = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _fetchImdbRatings());
+  }
+
   @override
   Widget build(BuildContext context) {
+    final trendingAsync = ref.watch(trendingProvider);
+    final popularMoviesAsync = ref.watch(popularMoviesProvider);
+    final popularTvAsync = ref.watch(popularTvProvider);
+
+    if (trendingAsync.isLoading &&
+        popularMoviesAsync.isLoading &&
+        popularTvAsync.isLoading) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('WatchLog')),
+        body: const HomeShimmer(),
+      );
+    }
+
+    final errorObj = trendingAsync.hasError
+        ? trendingAsync.error
+        : popularMoviesAsync.hasError
+            ? popularMoviesAsync.error
+            : popularTvAsync.hasError
+                ? popularTvAsync.error
+                : null;
+    if (errorObj != null &&
+        !trendingAsync.hasValue &&
+        !popularMoviesAsync.hasValue &&
+        !popularTvAsync.hasValue) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('WatchLog')),
+        body: ErrorWidgetCustom(
+          message: errorObj.toString(),
+          onRetry: () {
+            ref.invalidate(trendingProvider);
+            ref.invalidate(popularMoviesProvider);
+            ref.invalidate(popularTvProvider);
+          },
+        ),
+      );
+    }
+
+    final trending = trendingAsync.valueOrNull ?? [];
+    final popularMovies = popularMoviesAsync.valueOrNull ?? [];
+    final popularTv = popularTvAsync.valueOrNull ?? [];
+
+    _triggerImdbFetch();
+
     return Scaffold(
       appBar: AppBar(title: const Text('WatchLog')),
-      body: _isLoading
-          ? const HomeShimmer()
-          : _error != null
-          ? ErrorWidgetCustom(message: _error!, onRetry: _loadData)
-          : RefreshIndicator(
-              onRefresh: _loadData, // function to call when user pulls down
-              child: SingleChildScrollView(
-                physics:
-                    const AlwaysScrollableScrollPhysics(), // allows user to scroll even there is nothing. useful for pull to refresh
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _buildHeroBanner(),
-                    const SizedBox(height: 8),
-                    _buildSection('Trending This Week', _trending),
-                    _buildSection('Popular Movies', _popularMovies),
-                    _buildSection('Popular TV Series', _popularTv),
-                    const SizedBox(height: 24),
-                  ],
-                ),
-              ),
-            ),
+      body: RefreshIndicator(
+        onRefresh: () async {
+          _imdbFetched = false;
+          ref.invalidate(trendingProvider);
+          ref.invalidate(popularMoviesProvider);
+          ref.invalidate(popularTvProvider);
+        },
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildHeroBanner(trending),
+              const SizedBox(height: 8),
+              _buildSection('Trending This Week', trending),
+              _buildSection('Popular Movies', popularMovies),
+              _buildSection('Popular TV Series', popularTv),
+              const SizedBox(height: 24),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
-  Widget _buildHeroBanner() {
-    if (_trending.isEmpty) return const SizedBox.shrink();
-    final items = _trending.take(5).toList();
+  Widget _buildHeroBanner(List<MediaItem> items) {
+    if (items.isEmpty) return const SizedBox.shrink();
+    final displayItems = items.take(5).toList();
     return SizedBox(
       height: 240,
       child: PageView.builder(
-        // pageView is used to banner with slideshow
-        itemCount: items.length,
+        itemCount: displayItems.length,
         itemBuilder: (context, index) {
-          final item = items[index];
+          final item = displayItems[index];
           return GestureDetector(
             onTap: () => _navigateToDetail(item),
             child: Stack(
@@ -165,20 +171,12 @@ class _HomeScreenState extends State<HomeScreen> {
                             style: const TextStyle(color: Colors.grey),
                           ),
                           const SizedBox(width: 12),
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              if (_imdbRatings.containsKey(item.id))
-                                RatingBadge(
-                                  rating:
-                                      _imdbRatings[item.id] ?? item.voteAverage,
-                                  size: 14,
-                                  color: _imdbRatings.containsKey(item.id)
-                                      ? AppTheme.imdbYellow
-                                      : null,
-                                ),
-                            ],
-                          ),
+                          if (_imdbRatings.containsKey(item.id))
+                            RatingBadge(
+                              rating: _imdbRatings[item.id] ?? item.voteAverage,
+                              size: 14,
+                              color: AppTheme.imdbYellow,
+                            ),
                         ],
                       ),
                     ],

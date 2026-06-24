@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/theme.dart';
 import 'features/home/home_screen.dart';
@@ -34,14 +35,14 @@ class WatchLogApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return ProviderScope(
+      child: MaterialApp(
       title: 'WatchLog',
       debugShowCheckedModeBanner:
           false, // Remove debug banner in the top right corner
       theme: AppTheme.darkTheme,
       home: const MainShell(),
       onGenerateRoute: (settings) {
-        // Obs - Projects notes / 1. watch log / 1. part 1 / 1
         if (settings.name == '/detail') {
           final args = settings.arguments as Map<String, dynamic>;
           return MaterialPageRoute(
@@ -54,6 +55,7 @@ class WatchLogApp extends StatelessWidget {
         }
         return null;
       },
+      ),
     );
   }
 }

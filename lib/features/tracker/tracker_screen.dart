@@ -1,23 +1,21 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme.dart';
 import '../../core/shared_widgets.dart';
 import '../../models/watch_entry.dart';
-import '../../services/database_service.dart';
+import '../../providers/watchlist_providers.dart';
 import '../../core/constants.dart';
 
-class TrackerScreen extends StatefulWidget {
+class TrackerScreen extends ConsumerStatefulWidget {
   const TrackerScreen({super.key});
 
   @override
-  State<TrackerScreen> createState() => _TrackerScreenState();
+  ConsumerState<TrackerScreen> createState() => _TrackerScreenState();
 }
 
-class _TrackerScreenState extends State<TrackerScreen>
+class _TrackerScreenState extends ConsumerState<TrackerScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
-  final DatabaseService _dbService = DatabaseService.instance;
-  List<WatchEntry> _entries = [];
-  bool _isLoading = true;
   String _sortBy = 'dateAdded';
 
   @override
@@ -25,10 +23,8 @@ class _TrackerScreenState extends State<TrackerScreen>
     super.initState();
     _tabController = TabController(length: 4, vsync: this);
     _tabController.addListener(() {
-      if (!_tabController.indexIsChanging)
-        setState(() {}); // empty {} means just rebuild the widget
+      if (!_tabController.indexIsChanging) setState(() {});
     });
-    _loadEntries();
   }
 
   @override
@@ -37,13 +33,7 @@ class _TrackerScreenState extends State<TrackerScreen>
     super.dispose();
   }
 
-  void _loadEntries() {
-    setState(() {
-      _entries = _dbService
-          .getAll(); // every single item the user has ever added to their watchlist, regardless of status.
-      _isLoading = false;
-    });
-  }
+  List<WatchEntry> get _entries => ref.watch(watchlistProvider);
 
   List<WatchEntry> _getFilteredEntries() {
     final statuses = ['watching', 'completed', 'plan_to_watch', 'dropped'];
@@ -72,14 +62,11 @@ class _TrackerScreenState extends State<TrackerScreen>
   }
 
   Future<void> _deleteEntry(WatchEntry entry) async {
-    await _dbService.delete(entry);
-    _loadEntries();
+    await ref.read(watchlistProvider.notifier).delete(entry);
   }
 
-  //
   Future<void> _changeStatus(WatchEntry entry, String newStatus) async {
-    await _dbService.updateStatus(entry.tmdbId, newStatus);
-    _loadEntries();
+    await ref.read(watchlistProvider.notifier).updateStatus(entry, newStatus);
   }
 
   @override
@@ -118,9 +105,7 @@ class _TrackerScreenState extends State<TrackerScreen>
           ],
         ),
       ),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : _entries.isEmpty
+      body: _entries.isEmpty
           ? const Center(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -144,7 +129,7 @@ class _TrackerScreenState extends State<TrackerScreen>
               ),
             )
           : RefreshIndicator(
-              onRefresh: () async => _loadEntries(),
+              onRefresh: () async {},
               child: _buildList(),
             ),
     );
@@ -163,10 +148,7 @@ class _TrackerScreenState extends State<TrackerScreen>
     return ListView.builder(
       padding: const EdgeInsets.all(8),
       itemCount: entries.length,
-      itemBuilder: (context, index) {
-        final entry = entries[index];
-        return _buildListItem(entry);
-      },
+      itemBuilder: (context, index) => _buildListItem(entries[index]),
     );
   }
 

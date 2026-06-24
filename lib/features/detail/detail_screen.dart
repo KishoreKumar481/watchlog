@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../../core/theme.dart';
@@ -9,10 +10,11 @@ import '../../models/watch_entry.dart';
 import '../../models/cast_crew.dart';
 import '../../services/tmdb_service.dart';
 import '../../services/omdb_service.dart';
-import '../../services/database_service.dart';
+import '../../providers/watchlist_providers.dart';
+import '../../providers/tmdb_providers.dart';
 import '../../core/constants.dart';
 
-class DetailScreen extends StatefulWidget {
+class DetailScreen extends ConsumerStatefulWidget {
   final int id;
   final String type;
   final String title;
@@ -25,13 +27,12 @@ class DetailScreen extends StatefulWidget {
   });
 
   @override
-  State<DetailScreen> createState() => _DetailScreenState();
+  ConsumerState<DetailScreen> createState() => _DetailScreenState();
 }
 
-class _DetailScreenState extends State<DetailScreen> {
+class _DetailScreenState extends ConsumerState<DetailScreen> {
   final TmdbService _tmdbService = TmdbService();
   final OmdbService _omdbService = OmdbService();
-  final DatabaseService _dbService = DatabaseService.instance;
 
   MediaDetail? _detail;
   Credits? _credits;
@@ -52,13 +53,13 @@ class _DetailScreenState extends State<DetailScreen> {
   void initState() {
     super.initState();
     _scrollController.addListener(_onScroll);
-    final cachedDetail = TmdbService.getCachedDetail(widget.id, widget.type);
+    final cachedDetail = ref.read(detailProvider(DetailParams(widget.id, widget.type))).valueOrNull;
     if (cachedDetail != null) {
       _detail = cachedDetail;
-      _credits = TmdbService.getCachedCredits(widget.id, widget.type);
+      _credits = ref.read(creditsProvider(DetailParams(widget.id, widget.type))).valueOrNull;
       _isLoading = false;
       _totalSeasons = cachedDetail.numberOfSeasons ?? 0;
-      final existing = _dbService.getByTmdbId(widget.id.toString());
+      final existing = ref.read(watchlistProvider.notifier).getByTmdbId(widget.id.toString());
       if (existing != null) {
         _watchEntry = existing;
         _isInWatchlist = existing.status != 'completed';
@@ -66,7 +67,7 @@ class _DetailScreenState extends State<DetailScreen> {
       }
       if (cachedDetail.isSeries) {
         final seasonNum = existing?.currentSeason ?? 1;
-        final cachedSeason = TmdbService.getCachedSeason(widget.id, seasonNum);
+        final cachedSeason = ref.read(seasonEpisodesProvider(SeasonParams(widget.id, seasonNum))).valueOrNull;
         if (cachedSeason != null) {
           _selectedSeason = seasonNum;
           _episodes = cachedSeason.episodes;
@@ -92,7 +93,7 @@ class _DetailScreenState extends State<DetailScreen> {
 
       WatchEntry? existingEntry;
       try {
-        existingEntry = _dbService.getByTmdbId(widget.id.toString());
+        existingEntry = ref.read(watchlistProvider.notifier).getByTmdbId(widget.id.toString());
       } catch (_) {}
 
       double? imdbRating;
@@ -138,13 +139,13 @@ class _DetailScreenState extends State<DetailScreen> {
   }
 
   Future<void> _loadSeasonEpisodes(int seasonNumber) async {
-    if (!TmdbService.hasCachedSeason(widget.id, seasonNumber)) {
+    final cachedSeason = ref.read(seasonEpisodesProvider(SeasonParams(widget.id, seasonNumber))).valueOrNull;
+    if (cachedSeason == null) {
       setState(() => _isLoadingEpisodes = true);
     }
     try {
-      final season = await _tmdbService.getSeasonDetail(
-        widget.id,
-        seasonNumber,
+      final season = await ref.read(
+        seasonEpisodesProvider(SeasonParams(widget.id, seasonNumber)).future,
       );
       if (!mounted) return;
       setState(() {
@@ -161,7 +162,7 @@ class _DetailScreenState extends State<DetailScreen> {
   void _toggleWatchlist() async {
     if (_detail == null) return;
     if (_isInWatchlist && _watchEntry != null) {
-      await _dbService.delete(_watchEntry!);
+      await ref.read(watchlistProvider.notifier).delete(_watchEntry!);
       setState(() {
         _isInWatchlist = false;
         _isWatched = false;
@@ -181,7 +182,7 @@ class _DetailScreenState extends State<DetailScreen> {
         imdbRating: _imdbRating ?? 0,
         status: 'plan_to_watch',
       );
-      await _dbService.addOrUpdate(entry);
+      await ref.read(watchlistProvider.notifier).addOrUpdate(entry);
       setState(() {
         _isInWatchlist = true;
         _watchEntry = entry;
@@ -206,7 +207,7 @@ class _DetailScreenState extends State<DetailScreen> {
           imdbRating: _imdbRating ?? 0,
         );
     if (_isWatched) {
-      await _dbService.delete(entry);
+      await ref.read(watchlistProvider.notifier).delete(entry);
       setState(() {
         _isInWatchlist = false;
         _isWatched = false;
@@ -235,7 +236,7 @@ class _DetailScreenState extends State<DetailScreen> {
         } catch (_) {}
       }
 
-      await _dbService.addOrUpdate(entry);
+      await ref.read(watchlistProvider.notifier).addOrUpdate(entry);
       setState(() {
         _isInWatchlist = false;
         _isWatched = true;
@@ -262,23 +263,23 @@ class _DetailScreenState extends State<DetailScreen> {
         currentSeason: _selectedSeason,
         currentEpisode: episodeNumber,
       );
-      await _dbService.addOrUpdate(entry);
+      await ref.read(watchlistProvider.notifier).addOrUpdate(entry);
       setState(() {
         _watchEntry = entry;
         _isInWatchlist = false;
       });
     }
-    final entry = _dbService.getByTmdbId(widget.id.toString()) ?? _watchEntry;
+    final entry = ref.read(watchlistProvider.notifier).getByTmdbId(widget.id.toString()) ?? _watchEntry;
     if (entry == null) return;
     final key = 'S${_selectedSeason}E$episodeNumber';
     final currentlyWatched = entry.episodeWatchedMap[key] ?? false;
-    await _dbService.markEpisodeWatched(
+    await ref.read(watchlistProvider.notifier).markEpisodeWatched(
       widget.id.toString(),
       _selectedSeason,
       episodeNumber,
       !currentlyWatched,
     );
-    final updated = _dbService.getByTmdbId(widget.id.toString());
+    final updated = ref.read(watchlistProvider.notifier).getByTmdbId(widget.id.toString());
     if (!mounted) return;
 
     bool newWatchedState = _isWatched;
@@ -302,7 +303,7 @@ class _DetailScreenState extends State<DetailScreen> {
 
     if (!mounted) return;
     setState(() {
-      _watchEntry = _dbService.getByTmdbId(widget.id.toString());
+      _watchEntry = ref.read(watchlistProvider.notifier).getByTmdbId(widget.id.toString());
       _isWatched = newWatchedState;
       _isInWatchlist = false;
     });

@@ -1,37 +1,31 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme.dart';
 import '../../core/shared_widgets.dart';
 import '../../models/media_item.dart';
-import '../../services/tmdb_service.dart';
-import '../../services/omdb_service.dart';
+import '../../providers/tmdb_providers.dart';
 import '../../services/imdb_cache_service.dart';
+import '../../services/omdb_service.dart';
 import '../../core/constants.dart';
 
-class SearchScreen extends StatefulWidget {
+class SearchScreen extends ConsumerStatefulWidget {
   const SearchScreen({super.key});
 
   @override
-  State<SearchScreen> createState() => _SearchScreenState();
+  ConsumerState<SearchScreen> createState() => _SearchScreenState();
 }
 
-class _SearchScreenState extends State<SearchScreen>
-    with SingleTickerProviderStateMixin {
-  final TmdbService _tmdbService = TmdbService();
-  final OmdbService _omdbService = OmdbService();
+class _SearchScreenState extends ConsumerState<SearchScreen> {
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _focusNode = FocusNode();
   Timer? _debounce;
 
   String _activeFilter = 'all';
-  List<MediaItem> _results = [];
-  bool _isLoading = false;
-  String? _error;
+  String _query = '';
   Map<int, double> _imdbRatings = {};
-  int _searchGen = 0;
-  String _lastSearchedText = '';
-  final Map<String, List<MediaItem>> _resultCache = {};
+  int _imdbGen = 0;
 
   final List<_FilterTab> _tabs = const [
     _FilterTab('All', 'all'),
@@ -56,91 +50,52 @@ class _SearchScreenState extends State<SearchScreen>
   }
 
   void _onSearchChanged() {
-    final text = _searchController.text;
-    if (text.trim() == _lastSearchedText) return;
     _debounce?.cancel();
-    _debounce = Timer(AppConstants.searchDebounce, () => _search(text));
-  }
-
-  Future<void> _search(String query) async {
-    _lastSearchedText = query.trim();
-    final gen = ++_searchGen; // increment and capture current value
-    if (query.trim().isEmpty) {
-      setState(() {
-        _results = [];
-        _isLoading = false;
-        _error = null;
-      });
-      return;
-    }
-    final cacheKey = '${query.trim()}|$_activeFilter';
-    final cached = _resultCache[cacheKey];
-    if (cached != null) {
-      if (!mounted || gen != _searchGen) return;
-      setState(() {
-        _results = cached;
-        _isLoading = false;
-      });
-      _fetchImdbRatings(gen);
-      return;
-    }
-    setState(() {
-      _isLoading = true;
-      _error = null;
+    _debounce = Timer(AppConstants.searchDebounce, () {
+      final text = _searchController.text.trim();
+      if (text == _query) return;
+      setState(() => _query = text);
     });
-    try {
-      final results = await _tmdbService.search(
-        query: query.trim(),
-        type: _activeFilter,
-      );
-      _resultCache[cacheKey] = results;
-      if (!mounted || gen != _searchGen) return; // stale check
-      setState(() {
-        _results = results;
-        _isLoading = false;
-      });
-    } catch (e) {
-      if (!mounted || gen != _searchGen) return;
-      setState(() {
-        _isLoading = false;
-        _error = e.toString();
-      });
-    }
-    _fetchImdbRatings(gen);
   }
 
   void _onFilterChanged(String filter) {
-    setState(() {
-      _activeFilter = filter;
-    });
-    if (_searchController.text.trim().isNotEmpty) {
-      _search(_searchController.text);
-    }
+    setState(() => _activeFilter = filter);
   }
 
-  Future<void> _fetchImdbRatings(int gen) async {
-    if (_results.isEmpty) return;
+  Future<void> _fetchImdbRatings() async {
+    final gen = ++_imdbGen;
+    final params = SearchParams(_query, _activeFilter);
+    final results = ref.read(searchResultsProvider(params)).valueOrNull ?? [];
+    if (results.isEmpty) return;
     await ImdbCacheService.batchFetchImdbRatings(
-      items: _results,
-      omdbService: _omdbService,
+      items: results,
+      omdbService: OmdbService(),
       onUpdate: (ratings) {
-        if (gen != _searchGen) return; // new search started? discard
+        if (gen != _imdbGen) return;
         _imdbRatings = ratings;
         if (mounted) setState(() {});
       },
-      isCancelled: () async => gen != _searchGen,
+      isCancelled: () async => gen != _imdbGen,
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final isSearching = _query.isNotEmpty;
+    final searchAsync = isSearching
+        ? ref.watch(searchResultsProvider(SearchParams(_query, _activeFilter)))
+        : null;
+
+    if (searchAsync != null && searchAsync.hasValue && searchAsync.value!.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _fetchImdbRatings());
+    }
+
     return Scaffold(
       appBar: AppBar(title: const Text('Search')),
       body: Column(
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-            // search box
             child: TextField(
               controller: _searchController,
               focusNode: _focusNode,
@@ -151,10 +106,10 @@ class _SearchScreenState extends State<SearchScreen>
                     ? IconButton(
                         icon: const Icon(Icons.clear),
                         onPressed: () {
-                          _resultCache.clear();
-                          _lastSearchedText = '';
                           _searchController.clear();
+                          _query = '';
                           _focusNode.unfocus();
+                          setState(() {});
                         },
                       )
                     : null,
@@ -162,7 +117,6 @@ class _SearchScreenState extends State<SearchScreen>
               inputFormatters: [LengthLimitingTextInputFormatter(100)],
             ),
           ),
-          // filter boxes
           SizedBox(
             height: 40,
             child: ListView(
@@ -180,24 +134,23 @@ class _SearchScreenState extends State<SearchScreen>
                     selectedColor: AppTheme.accentRed,
                     labelStyle: TextStyle(
                       color: isSelected ? Colors.white : AppTheme.textSecondary,
-                      fontWeight: isSelected
-                          ? FontWeight.w600
-                          : FontWeight.normal,
+                      fontWeight:
+                          isSelected ? FontWeight.w600 : FontWeight.normal,
                     ),
                   ),
                 );
-              }).toList(), // here children parameter of ListView require a list
+              }).toList(),
             ),
           ),
           const SizedBox(height: 8),
-          Expanded(child: _buildResults()),
+          Expanded(child: _buildResults(searchAsync)),
         ],
       ),
     );
   }
 
-  Widget _buildResults() {
-    if (_searchController.text.isEmpty) {
+  Widget _buildResults(AsyncValue<List<MediaItem>>? searchAsync) {
+    if (_searchController.text.isEmpty && _query.isEmpty) {
       return Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -216,19 +169,28 @@ class _SearchScreenState extends State<SearchScreen>
         ),
       );
     }
-    if (_isLoading) return const SearchShimmer();
-    if (_error != null) return ErrorWidgetCustom(message: _error!);
-    if (_results.isEmpty) {
-      return const Center(
-        child: Text('No results found', style: TextStyle(color: Colors.grey)),
-      );
+
+    if (searchAsync == null || searchAsync.isLoading) {
+      return const SearchShimmer();
     }
-    return ListView.builder(
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      itemCount: _results.length,
-      itemBuilder: (context, index) {
-        final item = _results[index];
-        return _buildSearchResultItem(item);
+
+    return searchAsync.when(
+      loading: () => const SearchShimmer(),
+      error: (e, _) => ErrorWidgetCustom(message: e.toString()),
+      data: (results) {
+        if (results.isEmpty) {
+          return const Center(
+            child: Text(
+              'No results found',
+              style: TextStyle(color: Colors.grey),
+            ),
+          );
+        }
+        return ListView.builder(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          itemCount: results.length,
+          itemBuilder: (context, index) => _buildSearchResultItem(results[index]),
+        );
       },
     );
   }
