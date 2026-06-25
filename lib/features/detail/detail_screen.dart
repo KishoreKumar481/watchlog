@@ -315,6 +315,25 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
     return _watchEntry!.episodeWatchedMap[key] ?? false;
   }
 
+  Widget _buildLoadingOrError() {
+    return Stack(
+      children: [
+        _isLoading
+            ? const DetailShimmer()
+            : ErrorWidgetCustom(message: _error!, onRetry: _loadDetail),
+        SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: IconButton(
+              icon: const Icon(Icons.arrow_back, color: Colors.white),
+              onPressed: () => Navigator.pop(context),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   void _onScroll() {
     final show = _scrollController.offset > 120;
     if (show != _showAppbar) {
@@ -331,10 +350,8 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: _isLoading
-          ? const DetailShimmer()
-          : _error != null
-          ? ErrorWidgetCustom(message: _error!, onRetry: _loadDetail)
+      body: _isLoading || _error != null
+          ? _buildLoadingOrError()
           : _buildContent(),
     );
   }
