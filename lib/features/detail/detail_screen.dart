@@ -282,7 +282,10 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
 
     if (updated != null && _detail!.isSeries) {
       final totalEpisodes = _detail!.numberOfEpisodes ?? 0;
-      if (currentlyWatched && updated.status == 'completed') {
+      if (!currentlyWatched && updated.status == 'plan_to_watch') {
+        updated.status = 'watching';
+        await updated.save();
+      } else if (currentlyWatched && updated.status == 'completed') {
         updated.status = 'watching';
         await updated.save();
         newWatchedState = false;

@@ -68,6 +68,9 @@ class _TrackerScreenState extends ConsumerState<TrackerScreen>
   }
 
   Future<void> _changeStatus(WatchEntry entry, String newStatus) async {
+    if (newStatus == 'plan_to_watch' && entry.type != 'movie') {
+      entry.episodeWatchedMap = {};
+    }
     if (newStatus == 'completed' && entry.type != 'movie') {
       final tmdbService = ref.read(tmdbServiceProvider);
       final tmdbId = int.tryParse(entry.tmdbId) ?? 0;
