@@ -177,12 +177,26 @@ class _TrackerScreenState extends ConsumerState<TrackerScreen>
     return Dismissible(
       key: Key(entry.tmdbId + entry.status),
       background: Container(
+        margin: const EdgeInsets.symmetric(vertical: 4),
         alignment: Alignment.centerLeft,
         padding: const EdgeInsets.only(left: 20),
-        color: AppTheme.accentRed,
+        decoration: BoxDecoration(
+          color: AppTheme.accentRed,
+          borderRadius: BorderRadius.circular(12),
+        ),
         child: const Icon(Icons.delete, color: Colors.white),
       ),
-      direction: DismissDirection.endToStart,
+      secondaryBackground: Container(
+        margin: const EdgeInsets.symmetric(vertical: 4),
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.only(right: 20),
+        decoration: BoxDecoration(
+          color: AppTheme.accentRed,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: const Icon(Icons.delete, color: Colors.white),
+      ),
+      direction: DismissDirection.horizontal,
       onDismissed: (_) => _deleteEntry(entry),
       child: Card(
         margin: const EdgeInsets.symmetric(vertical: 4),
