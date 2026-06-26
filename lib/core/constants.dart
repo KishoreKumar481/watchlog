@@ -13,9 +13,9 @@ class AppConstants {
 
   static const List<String> statusLabels = [
     // this is what user sees
+    'Watchlist',
     'Watching',
     'Completed',
-    'Plan to Watch',
     'Dropped',
   ];
   static const List<String> statusValues = [

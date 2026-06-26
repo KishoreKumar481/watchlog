@@ -38,7 +38,7 @@ class _TrackerScreenState extends ConsumerState<TrackerScreen>
   List<WatchEntry> get _entries => ref.watch(watchlistProvider);
 
   List<WatchEntry> _getFilteredEntries() {
-    final statuses = ['watching', 'completed', 'plan_to_watch', 'dropped'];
+    final statuses = ['plan_to_watch', 'watching', 'completed', 'dropped'];
     final currentStatus = statuses[_tabController.index];
     var filtered = _entries.where((e) => e.status == currentStatus).toList();
 
@@ -122,9 +122,9 @@ class _TrackerScreenState extends ConsumerState<TrackerScreen>
           labelColor: AppTheme.accentRed,
           unselectedLabelColor: AppTheme.textSecondary,
           tabs: const [
+            Tab(text: 'Watchlist'),
             Tab(text: 'Watching'),
             Tab(text: 'Completed'),
-            Tab(text: 'Planned'),
             Tab(text: 'Dropped'),
           ],
         ),
@@ -311,7 +311,7 @@ class _TrackerScreenState extends ConsumerState<TrackerScreen>
                     if (entry.status != 'plan_to_watch')
                       const PopupMenuItem(
                         value: 'plan_to_watch',
-                        child: Text('Planned'),
+                        child: Text('Watchlist'),
                       ),
                     if (entry.status != 'dropped')
                       const PopupMenuItem(
