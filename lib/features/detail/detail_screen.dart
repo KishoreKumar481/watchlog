@@ -280,7 +280,10 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
 
     if (updated != null && _detail!.isSeries) {
       final totalEpisodes = _detail!.numberOfEpisodes ?? 0;
-      if (!currentlyWatched && updated.status == 'plan_to_watch') {
+      if (currentlyWatched && updated.watchedEpisodeCount == 0) {
+        await ref.read(watchlistProvider.notifier).deleteByTmdbId(widget.id.toString());
+        newWatchedState = false;
+      } else if (!currentlyWatched && updated.status == 'plan_to_watch') {
         updated.status = 'watching';
         await updated.save();
       } else if (currentlyWatched && updated.status == 'completed') {
@@ -570,8 +573,12 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
         children: [
           Expanded(
             child: ElevatedButton.icon(
-              icon: Icon(_isInWatchlist ? Icons.check : Icons.add),
-              label: Text(_isInWatchlist ? 'In Watchlist' : 'Add to Watchlist'),
+              icon: Icon(_isInWatchlist && (_watchEntry == null || _watchEntry!.watchedEpisodeCount == 0)
+                  ? Icons.check
+                  : Icons.add),
+              label: Text(_isInWatchlist && (_watchEntry == null || _watchEntry!.watchedEpisodeCount == 0)
+                  ? 'In Watchlist'
+                  : 'Add to Watchlist'),
               onPressed:
                   (_isWatched ||
                       (_watchEntry != null && _watchEntry!.watchedEpisodeCount > 0))

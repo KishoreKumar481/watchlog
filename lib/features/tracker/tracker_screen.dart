@@ -284,7 +284,7 @@ class _TrackerScreenState extends ConsumerState<TrackerScreen>
                   icon: const Icon(Icons.more_vert, color: Colors.grey),
                   onSelected: (value) => _changeStatus(entry, value),
                   itemBuilder: (_) => [
-                    if (entry.status != 'watching')
+                    if (entry.status != 'watching' && entry.type != 'movie')
                       const PopupMenuItem(
                         value: 'watching',
                         child: Text('Watching'),
