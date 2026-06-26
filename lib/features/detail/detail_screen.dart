@@ -43,6 +43,7 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
   WatchEntry? _watchEntry;
   bool _isInWatchlist = false;
   bool _isWatched = false;
+  bool _isDroppedReAdd = false;
   final ScrollController _scrollController = ScrollController();
   bool _showAppbar = false;
 
@@ -59,7 +60,7 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
       final existing = ref.read(watchlistProvider.notifier).getByTmdbId(widget.id.toString());
       if (existing != null) {
         _watchEntry = existing;
-        _isInWatchlist = existing.status != 'completed';
+        _isInWatchlist = existing.status != 'completed' && existing.status != 'dropped';
         _isWatched = existing.status == 'completed';
       }
       if (cachedDetail.isSeries) {
@@ -120,7 +121,7 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
         _isLoading = false;
         _watchEntry = existingEntry;
         _isInWatchlist =
-            existingEntry != null && existingEntry.status != 'completed';
+            existingEntry != null && existingEntry.status != 'completed' && existingEntry.status != 'dropped';
         _isWatched = existingEntry?.status == 'completed';
         if (existingEntry != null && existingEntry.currentSeason > 0) {
           _selectedSeason = existingEntry.currentSeason;
@@ -159,6 +160,34 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
 
   void _toggleWatchlist() async {
     if (_detail == null) return;
+    if (_watchEntry != null && _watchEntry!.status == 'dropped') {
+      _watchEntry!.status = widget.type == 'tv' ? 'watching' : 'plan_to_watch';
+      await _watchEntry!.save();
+      setState(() {
+        _isInWatchlist = true;
+        _isDroppedReAdd = widget.type == 'tv';
+      });
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(SnackBar(
+          content: Text(widget.type == 'tv' ? 'Moved to Watching' : 'Added to watchlist'),
+        ));
+      return;
+    }
+    if (_isDroppedReAdd && _watchEntry != null && _watchEntry!.status == 'watching') {
+      _watchEntry!.status = 'dropped';
+      await _watchEntry!.save();
+      setState(() {
+        _isInWatchlist = false;
+        _isDroppedReAdd = false;
+      });
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(const SnackBar(content: Text('Moved to Dropped')));
+      return;
+    }
     if (_isInWatchlist && _watchEntry != null) {
       await ref.read(watchlistProvider.notifier).delete(_watchEntry!);
       setState(() {
@@ -573,15 +602,20 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
         children: [
           Expanded(
             child: ElevatedButton.icon(
-              icon: Icon(_isInWatchlist && (_watchEntry == null || _watchEntry!.watchedEpisodeCount == 0)
+              icon: Icon(_isDroppedReAdd || (_isInWatchlist && (_watchEntry == null || _watchEntry!.watchedEpisodeCount == 0))
                   ? Icons.check
                   : Icons.add),
-              label: Text(_isInWatchlist && (_watchEntry == null || _watchEntry!.watchedEpisodeCount == 0)
-                  ? 'In Watchlist'
-                  : 'Add to Watchlist'),
+              label: Text(_isDroppedReAdd
+                  ? 'In Watching'
+                  : _isInWatchlist && (_watchEntry == null || _watchEntry!.watchedEpisodeCount == 0)
+                      ? 'In Watchlist'
+                      : _watchEntry?.status == 'dropped' && widget.type == 'tv'
+                          ? 'Add to Watching'
+                          : 'Add to Watchlist'),
               onPressed:
                   (_isWatched ||
-                      (_watchEntry != null && _watchEntry!.watchedEpisodeCount > 0))
+                      (_watchEntry != null && _watchEntry!.watchedEpisodeCount > 0 &&
+                       _watchEntry!.status != 'dropped' && !_isDroppedReAdd))
                   ? null
                   : _toggleWatchlist,
               style: ElevatedButton.styleFrom(
