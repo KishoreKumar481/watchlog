@@ -28,7 +28,10 @@ class ImdbCacheService {
     return _instance!;
   }
 
-  double? get(int tmdbId) => _box.get(tmdbId.toString());
+  double? get(int tmdbId) {
+    final val = _box.get(tmdbId.toString());
+    return (val != null && val < 0) ? null : val;
+  }
 
   bool has(int tmdbId) => _box.containsKey(tmdbId.toString());
 
@@ -91,6 +94,8 @@ class ImdbCacheService {
           if (rating != null) {
             await instance.put(item.id, rating);
             ratings[item.id] = rating;
+          } else {
+            await instance.put(item.id, -1);
           }
         }),
       );

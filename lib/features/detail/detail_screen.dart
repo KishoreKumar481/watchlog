@@ -8,10 +8,9 @@ import '../../models/media_item.dart';
 import '../../models/season_detail.dart';
 import '../../models/watch_entry.dart';
 import '../../models/cast_crew.dart';
-import '../../services/tmdb_service.dart';
-import '../../services/omdb_service.dart';
 import '../../providers/watchlist_providers.dart';
 import '../../providers/tmdb_providers.dart';
+import '../../providers/imdb_providers.dart';
 import '../../core/constants.dart';
 
 class DetailScreen extends ConsumerStatefulWidget {
@@ -31,8 +30,6 @@ class DetailScreen extends ConsumerStatefulWidget {
 }
 
 class _DetailScreenState extends ConsumerState<DetailScreen> {
-  final TmdbService _tmdbService = TmdbService();
-  final OmdbService _omdbService = OmdbService();
 
   MediaDetail? _detail;
   Credits? _credits;
@@ -85,10 +82,11 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
       });
     }
     try {
-      final detail = await _tmdbService.getDetail(widget.id, type: widget.type);
-      final credits = await _tmdbService.getCredits(
-        widget.id,
-        type: widget.type,
+      final detail = await ref.read(
+        detailProvider(DetailParams(widget.id, widget.type)).future,
+      );
+      final credits = await ref.read(
+        creditsProvider(DetailParams(widget.id, widget.type)).future,
       );
 
       WatchEntry? existingEntry;
@@ -98,16 +96,16 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
 
       double? imdbRating;
       if (detail.imdbId != null && detail.imdbId!.isNotEmpty) {
-        imdbRating = await _omdbService.getImdbRating(
-          detail.imdbId!,
-        ); // imdbId came from tmdb which has other ids like imdb in external_ids
+        imdbRating = await ref.read(omdbServiceProvider).getImdbRating(detail.imdbId!);
       }
 
       List<EpisodeDetail> episodes = [];
       final totalSeasons = detail.numberOfSeasons ?? 0;
       if (detail.isSeries && totalSeasons > 0) {
         try {
-          final season = await _tmdbService.getSeasonDetail(widget.id, 1);
+          final season = await ref.read(
+            seasonEpisodesProvider(SeasonParams(widget.id, 1)).future,
+          );
           episodes = season.episodes;
         } catch (_) {}
       }

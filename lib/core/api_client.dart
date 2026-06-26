@@ -80,6 +80,17 @@ class RetryInterceptor extends Interceptor {
         return;
       } catch (_) {}
     }
+    if (err.response?.statusCode == 429 &&
+        err.requestOptions.baseUrl.contains('workers.dev')) {
+      handler.next(DioException(
+        requestOptions: err.requestOptions,
+        response: err.response,
+        type: err.type,
+        message:
+            'Daily API limit reached. The proxy resets at midnight UTC (5:30 AM IST). Please try again later.',
+      ));
+      return;
+    }
     handler.next(err);
   }
 

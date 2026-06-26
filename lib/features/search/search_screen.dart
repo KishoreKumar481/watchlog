@@ -26,6 +26,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   String _query = '';
   Map<int, double> _imdbRatings = {};
   int _imdbGen = 0;
+  bool _imdbFetched = false;
 
   final List<_FilterTab> _tabs = const [
     _FilterTab('All', 'all'),
@@ -54,12 +55,18 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     _debounce = Timer(AppConstants.searchDebounce, () {
       final text = _searchController.text.trim();
       if (text == _query) return;
-      setState(() => _query = text);
+      setState(() {
+        _query = text;
+        _imdbFetched = false;
+      });
     });
   }
 
   void _onFilterChanged(String filter) {
-    setState(() => _activeFilter = filter);
+    setState(() {
+      _activeFilter = filter;
+      _imdbFetched = false;
+    });
   }
 
   Future<void> _fetchImdbRatings() async {
@@ -86,7 +93,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         ? ref.watch(searchResultsProvider(SearchParams(_query, _activeFilter)))
         : null;
 
-    if (searchAsync != null && searchAsync.hasValue && searchAsync.value!.isNotEmpty) {
+    if (searchAsync != null && searchAsync.hasValue && searchAsync.value!.isNotEmpty && !_imdbFetched) {
+      _imdbFetched = true;
       WidgetsBinding.instance.addPostFrameCallback((_) => _fetchImdbRatings());
     }
 
