@@ -100,6 +100,11 @@ class _TrackerScreenState extends ConsumerState<TrackerScreen>
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<int>(trackerTabIndexProvider, (_, next) {
+      if (next != _tabController.index) {
+        _tabController.index = next;
+      }
+    });
     return Scaffold(
       appBar: AppBar(
         title: const Text('My List'),

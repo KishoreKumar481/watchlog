@@ -32,7 +32,6 @@ class DetailScreen extends ConsumerStatefulWidget {
 }
 
 class _DetailScreenState extends ConsumerState<DetailScreen> {
-
   MediaDetail? _detail;
   Credits? _credits;
   List<EpisodeDetail> _episodes = [];
@@ -48,28 +47,38 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
   bool _isDroppedReAdd = false;
   Timer? _snackBarTimer;
   final ScrollController _scrollController = ScrollController();
-  ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? _snackBarController;
+  ScaffoldFeatureController<SnackBar, SnackBarClosedReason>?
+  _snackBarController;
   bool _showAppbar = false;
 
   @override
   void initState() {
     super.initState();
     _scrollController.addListener(_onScroll);
-    final cachedDetail = ref.read(detailProvider(DetailParams(widget.id, widget.type))).valueOrNull;
+    final cachedDetail = ref
+        .read(detailProvider(DetailParams(widget.id, widget.type)))
+        .valueOrNull;
     if (cachedDetail != null) {
       _detail = cachedDetail;
-      _credits = ref.read(creditsProvider(DetailParams(widget.id, widget.type))).valueOrNull;
+      _credits = ref
+          .read(creditsProvider(DetailParams(widget.id, widget.type)))
+          .valueOrNull;
       _isLoading = false;
       _totalSeasons = cachedDetail.numberOfSeasons ?? 0;
-      final existing = ref.read(watchlistProvider.notifier).getByTmdbId(widget.id.toString());
+      final existing = ref
+          .read(watchlistProvider.notifier)
+          .getByTmdbId(widget.id.toString());
       if (existing != null) {
         _watchEntry = existing;
-        _isInWatchlist = existing.status != 'completed' && existing.status != 'dropped';
+        _isInWatchlist =
+            existing.status != 'completed' && existing.status != 'dropped';
         _isWatched = existing.status == 'completed';
       }
       if (cachedDetail.isSeries) {
         final seasonNum = existing?.currentSeason ?? 1;
-        final cachedSeason = ref.read(seasonEpisodesProvider(SeasonParams(widget.id, seasonNum))).valueOrNull;
+        final cachedSeason = ref
+            .read(seasonEpisodesProvider(SeasonParams(widget.id, seasonNum)))
+            .valueOrNull;
         if (cachedSeason != null) {
           _selectedSeason = seasonNum;
           _episodes = cachedSeason.episodes;
@@ -96,12 +105,16 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
 
       WatchEntry? existingEntry;
       try {
-        existingEntry = ref.read(watchlistProvider.notifier).getByTmdbId(widget.id.toString());
+        existingEntry = ref
+            .read(watchlistProvider.notifier)
+            .getByTmdbId(widget.id.toString());
       } catch (_) {}
 
       double? imdbRating;
       if (detail.imdbId != null && detail.imdbId!.isNotEmpty) {
-        imdbRating = await ref.read(omdbServiceProvider).getImdbRating(detail.imdbId!);
+        imdbRating = await ref
+            .read(omdbServiceProvider)
+            .getImdbRating(detail.imdbId!);
       }
 
       List<EpisodeDetail> episodes = [];
@@ -125,7 +138,9 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
         _isLoading = false;
         _watchEntry = existingEntry;
         _isInWatchlist =
-            existingEntry != null && existingEntry.status != 'completed' && existingEntry.status != 'dropped';
+            existingEntry != null &&
+            existingEntry.status != 'completed' &&
+            existingEntry.status != 'dropped';
         _isWatched = existingEntry?.status == 'completed';
         if (existingEntry != null && existingEntry.currentSeason > 0) {
           _selectedSeason = existingEntry.currentSeason;
@@ -142,7 +157,9 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
   }
 
   Future<void> _loadSeasonEpisodes(int seasonNumber) async {
-    final cachedSeason = ref.read(seasonEpisodesProvider(SeasonParams(widget.id, seasonNumber))).valueOrNull;
+    final cachedSeason = ref
+        .read(seasonEpisodesProvider(SeasonParams(widget.id, seasonNumber)))
+        .valueOrNull;
     if (cachedSeason == null) {
       setState(() => _isLoadingEpisodes = true);
     }
@@ -174,12 +191,18 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
         ..clearSnackBars()
-        ..showSnackBar(SnackBar(
-          content: Text(widget.type == 'tv' ? 'Moved to Watching' : 'Added to watchlist'),
-        ));
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              widget.type == 'tv' ? 'Moved to Watching' : 'Added to watchlist',
+            ),
+          ),
+        );
       return;
     }
-    if (_isDroppedReAdd && _watchEntry != null && _watchEntry!.status == 'watching') {
+    if (_isDroppedReAdd &&
+        _watchEntry != null &&
+        _watchEntry!.status == 'watching') {
       _watchEntry!.status = 'dropped';
       await _watchEntry!.save();
       setState(() {
@@ -221,20 +244,22 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
       if (!mounted) return;
       final messenger = ScaffoldMessenger.of(context);
       messenger.clearSnackBars();
-      _snackBarController = messenger.showSnackBar(SnackBar(
-        content: const Text('Added to watchlist'),
-        action: SnackBarAction(
-          label: 'Show',
-          textColor: AppTheme.accentRed,
-          onPressed: () {
-            _snackBarTimer?.cancel();
-            _snackBarController?.close();
-            ref.read(trackerTabIndexProvider.notifier).state = 0;
-            ref.read(bottomNavIndexProvider.notifier).state = 2;
-            Navigator.pop(context);
-          },
+      _snackBarController = messenger.showSnackBar(
+        SnackBar(
+          content: const Text('Added to watchlist'),
+          action: SnackBarAction(
+            label: 'Show',
+            textColor: AppTheme.accentRed,
+            onPressed: () {
+              _snackBarTimer?.cancel();
+              _snackBarController?.close();
+              ref.read(trackerTabIndexProvider.notifier).state = 0;
+              ref.read(bottomNavIndexProvider.notifier).state = 2;
+              Navigator.pop(context);
+            },
+          ),
         ),
-      ));
+      );
       _snackBarTimer = Timer(const Duration(seconds: 4), () {
         _snackBarController?.close();
       });
@@ -286,9 +311,27 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
         _watchEntry = entry;
       });
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-        ..clearSnackBars()
-        ..showSnackBar(const SnackBar(content: Text('Marked as watched!')));
+      final messenger = ScaffoldMessenger.of(context);
+      messenger.clearSnackBars();
+      _snackBarController = messenger.showSnackBar(
+        SnackBar(
+          content: const Text('Marked as watched!'),
+          action: SnackBarAction(
+            label: 'Show',
+            textColor: AppTheme.accentRed,
+            onPressed: () {
+              _snackBarTimer?.cancel();
+              _snackBarController?.close();
+              ref.read(trackerTabIndexProvider.notifier).state = 2;
+              ref.read(bottomNavIndexProvider.notifier).state = 2;
+              Navigator.pop(context);
+            },
+          ),
+        ),
+      );
+      _snackBarTimer = Timer(const Duration(seconds: 4), () {
+        _snackBarController?.close();
+      });
     }
   }
 
@@ -312,17 +355,25 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
         _isInWatchlist = false;
       });
     }
-    final entry = ref.read(watchlistProvider.notifier).getByTmdbId(widget.id.toString()) ?? _watchEntry;
+    final entry =
+        ref
+            .read(watchlistProvider.notifier)
+            .getByTmdbId(widget.id.toString()) ??
+        _watchEntry;
     if (entry == null) return;
     final key = 'S${_selectedSeason}E$episodeNumber';
     final currentlyWatched = entry.episodeWatchedMap[key] ?? false;
-    await ref.read(watchlistProvider.notifier).markEpisodeWatched(
-      widget.id.toString(),
-      _selectedSeason,
-      episodeNumber,
-      !currentlyWatched,
-    );
-    final updated = ref.read(watchlistProvider.notifier).getByTmdbId(widget.id.toString());
+    await ref
+        .read(watchlistProvider.notifier)
+        .markEpisodeWatched(
+          widget.id.toString(),
+          _selectedSeason,
+          episodeNumber,
+          !currentlyWatched,
+        );
+    final updated = ref
+        .read(watchlistProvider.notifier)
+        .getByTmdbId(widget.id.toString());
     if (!mounted) return;
 
     bool newWatchedState = _isWatched;
@@ -330,7 +381,9 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
     if (updated != null && _detail!.isSeries) {
       final totalEpisodes = _detail!.numberOfEpisodes ?? 0;
       if (currentlyWatched && updated.watchedEpisodeCount == 0) {
-        await ref.read(watchlistProvider.notifier).deleteByTmdbId(widget.id.toString());
+        await ref
+            .read(watchlistProvider.notifier)
+            .deleteByTmdbId(widget.id.toString());
         newWatchedState = false;
       } else if (!currentlyWatched && updated.status == 'plan_to_watch') {
         updated.status = 'watching';
@@ -353,7 +406,9 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
 
     if (!mounted) return;
     setState(() {
-      _watchEntry = ref.read(watchlistProvider.notifier).getByTmdbId(widget.id.toString());
+      _watchEntry = ref
+          .read(watchlistProvider.notifier)
+          .getByTmdbId(widget.id.toString());
       _isWatched = newWatchedState;
       _isInWatchlist = false;
     });
@@ -444,34 +499,37 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
               opacity: _showAppbar ? 1.0 : 0.0,
               duration: const Duration(milliseconds: 200),
               child: Container(
-              color: Colors.black,
-              child: SafeArea(
-                bottom: false,
-                child: SizedBox(
-                  height: kToolbarHeight,
-                  child: Row(
-                    children: [
-                      IconButton(
-                        icon: const Icon(Icons.arrow_back, color: Colors.white),
-                        onPressed: () => Navigator.pop(context),
-                      ),
-                      Expanded(
-                        child: Text(
-                          _detail!.displayTitle,
-                          style: const TextStyle(
+                color: Colors.black,
+                child: SafeArea(
+                  bottom: false,
+                  child: SizedBox(
+                    height: kToolbarHeight,
+                    child: Row(
+                      children: [
+                        IconButton(
+                          icon: const Icon(
+                            Icons.arrow_back,
                             color: Colors.white,
-                            fontSize: 18,
                           ),
-                          overflow: TextOverflow.ellipsis,
+                          onPressed: () => Navigator.pop(context),
                         ),
-                      ),
-                      const SizedBox(width: 48),
-                    ],
+                        Expanded(
+                          child: Text(
+                            _detail!.displayTitle,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 18,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        const SizedBox(width: 48),
+                      ],
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
           ),
         ),
       ],
@@ -624,20 +682,31 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
         children: [
           Expanded(
             child: ElevatedButton.icon(
-              icon: Icon(_isDroppedReAdd || (_isInWatchlist && (_watchEntry == null || _watchEntry!.watchedEpisodeCount == 0))
-                  ? Icons.check
-                  : Icons.add),
-              label: Text(_isDroppedReAdd
-                  ? 'In Watching'
-                  : _isInWatchlist && (_watchEntry == null || _watchEntry!.watchedEpisodeCount == 0)
-                      ? 'In Watchlist'
-                      : _watchEntry?.status == 'dropped' && widget.type == 'tv'
-                          ? 'Add to Watching'
-                          : 'Add to Watchlist'),
+              icon: Icon(
+                _isDroppedReAdd ||
+                        (_isInWatchlist &&
+                            (_watchEntry == null ||
+                                _watchEntry!.watchedEpisodeCount == 0))
+                    ? Icons.check
+                    : Icons.add,
+              ),
+              label: Text(
+                _isDroppedReAdd
+                    ? 'In Watching'
+                    : _isInWatchlist &&
+                          (_watchEntry == null ||
+                              _watchEntry!.watchedEpisodeCount == 0)
+                    ? 'In Watchlist'
+                    : _watchEntry?.status == 'dropped' && widget.type == 'tv'
+                    ? 'Add to Watching'
+                    : 'Add to Watchlist',
+              ),
               onPressed:
                   (_isWatched ||
-                      (_watchEntry != null && _watchEntry!.watchedEpisodeCount > 0 &&
-                       _watchEntry!.status != 'dropped' && !_isDroppedReAdd))
+                      (_watchEntry != null &&
+                          _watchEntry!.watchedEpisodeCount > 0 &&
+                          _watchEntry!.status != 'dropped' &&
+                          !_isDroppedReAdd))
                   ? null
                   : _toggleWatchlist,
               style: ElevatedButton.styleFrom(
