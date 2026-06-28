@@ -336,6 +336,7 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
   }
 
   void _toggleEpisode(int episodeNumber) async {
+    bool _episodeMovedToWatching = false;
     if (_watchEntry == null) {
       if (_detail == null) return;
       final entry = WatchEntry(
@@ -349,6 +350,7 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
         currentSeason: _selectedSeason,
         currentEpisode: episodeNumber,
       );
+      _episodeMovedToWatching = true;
       await ref.read(watchlistProvider.notifier).addOrUpdate(entry);
       setState(() {
         _watchEntry = entry;
@@ -388,9 +390,11 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
       } else if (!currentlyWatched && updated.status == 'plan_to_watch') {
         updated.status = 'watching';
         await updated.save();
+        _episodeMovedToWatching = true;
       } else if (currentlyWatched && updated.status == 'completed') {
         updated.status = 'watching';
         await updated.save();
+        _episodeMovedToWatching = true;
         newWatchedState = false;
       } else if (!currentlyWatched &&
           updated.status != 'completed' &&
@@ -412,6 +416,28 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
       _isWatched = newWatchedState;
       _isInWatchlist = false;
     });
+    if (!mounted) return;
+    if (_episodeMovedToWatching) {
+      final messenger = ScaffoldMessenger.of(context);
+      messenger.clearSnackBars();
+      _snackBarController = messenger.showSnackBar(SnackBar(
+        content: const Text('Added to watching'),
+        action: SnackBarAction(
+          label: 'Show',
+          textColor: AppTheme.accentRed,
+          onPressed: () {
+            _snackBarTimer?.cancel();
+            _snackBarController?.close();
+            ref.read(trackerTabIndexProvider.notifier).state = 1;
+            ref.read(bottomNavIndexProvider.notifier).state = 2;
+            Navigator.pop(context);
+          },
+        ),
+      ));
+      _snackBarTimer = Timer(const Duration(seconds: 4), () {
+        _snackBarController?.close();
+      });
+    }
   }
 
   bool _isEpisodeWatched(int episodeNumber) {
