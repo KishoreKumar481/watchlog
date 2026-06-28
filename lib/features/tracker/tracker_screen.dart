@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -20,6 +21,8 @@ class _TrackerScreenState extends ConsumerState<TrackerScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
   String _sortBy = 'dateAdded';
+  ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? _snackBarController;
+  Timer? _snackBarTimer;
 
   @override
   void initState() {
@@ -36,6 +39,8 @@ class _TrackerScreenState extends ConsumerState<TrackerScreen>
 
   @override
   void dispose() {
+    _snackBarTimer?.cancel();
+    _snackBarController?.close();
     _tabController.dispose();
     super.dispose();
   }
@@ -69,7 +74,26 @@ class _TrackerScreenState extends ConsumerState<TrackerScreen>
   }
 
   Future<void> _deleteEntry(WatchEntry entry) async {
+    final saved = entry;
     await ref.read(watchlistProvider.notifier).delete(entry);
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.clearSnackBars();
+    _snackBarController = messenger.showSnackBar(SnackBar(
+      content: Text('Removed from ${AppConstants.statusLabel(saved.status)}'),
+      action: SnackBarAction(
+        label: 'Undo',
+        textColor: AppTheme.accentRed,
+        onPressed: () {
+          _snackBarTimer?.cancel();
+          _snackBarController?.close();
+          ref.read(watchlistProvider.notifier).addOrUpdate(saved);
+        },
+      ),
+    ));
+    _snackBarTimer = Timer(const Duration(seconds: 4), () {
+      _snackBarController?.close();
+    });
   }
 
   Future<void> _changeStatus(WatchEntry entry, String newStatus) async {

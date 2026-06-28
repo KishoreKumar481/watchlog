@@ -216,6 +216,7 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
       return;
     }
     if (_isInWatchlist && _watchEntry != null) {
+      final saved = _watchEntry!;
       await ref.read(watchlistProvider.notifier).delete(_watchEntry!);
       setState(() {
         _isInWatchlist = false;
@@ -223,9 +224,28 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
         _watchEntry = null;
       });
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-        ..clearSnackBars()
-        ..showSnackBar(const SnackBar(content: Text('Removed from watchlist')));
+      final messenger = ScaffoldMessenger.of(context);
+      messenger.clearSnackBars();
+      _snackBarController = messenger.showSnackBar(SnackBar(
+        content: Text('Removed from ${AppConstants.statusLabel(saved.status)}'),
+        action: SnackBarAction(
+          label: 'Undo',
+          textColor: AppTheme.accentRed,
+          onPressed: () {
+            _snackBarTimer?.cancel();
+            _snackBarController?.close();
+            ref.read(watchlistProvider.notifier).addOrUpdate(saved);
+            setState(() {
+              _isInWatchlist = saved.status != 'completed' && saved.status != 'dropped';
+              _isWatched = saved.status == 'completed';
+              _watchEntry = saved;
+            });
+          },
+        ),
+      ));
+      _snackBarTimer = Timer(const Duration(seconds: 4), () {
+        _snackBarController?.close();
+      });
     } else {
       final entry = WatchEntry(
         tmdbId: widget.id.toString(),
@@ -279,6 +299,7 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
           imdbRating: _imdbRating ?? 0,
         );
     if (_isWatched) {
+      final saved = entry;
       await ref.read(watchlistProvider.notifier).delete(entry);
       setState(() {
         _isInWatchlist = false;
@@ -286,9 +307,28 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
         _watchEntry = null;
       });
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-        ..clearSnackBars()
-        ..showSnackBar(const SnackBar(content: Text('Unmarked as watched')));
+      final messenger = ScaffoldMessenger.of(context);
+      messenger.clearSnackBars();
+      _snackBarController = messenger.showSnackBar(SnackBar(
+        content: Text('Removed from ${AppConstants.statusLabel(saved.status)}'),
+        action: SnackBarAction(
+          label: 'Undo',
+          textColor: AppTheme.accentRed,
+          onPressed: () {
+            _snackBarTimer?.cancel();
+            _snackBarController?.close();
+            ref.read(watchlistProvider.notifier).addOrUpdate(saved);
+            setState(() {
+              _isInWatchlist = false;
+              _isWatched = true;
+              _watchEntry = saved;
+            });
+          },
+        ),
+      ));
+      _snackBarTimer = Timer(const Duration(seconds: 4), () {
+        _snackBarController?.close();
+      });
     } else {
       entry.status = 'completed';
       entry.completedDate = DateTime.now();
@@ -337,6 +377,7 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
 
   void _toggleEpisode(int episodeNumber) async {
     bool _episodeMovedToWatching = false;
+    WatchEntry? _episodeRemovedEntry;
     if (_watchEntry == null) {
       if (_detail == null) return;
       final entry = WatchEntry(
@@ -383,6 +424,8 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
     if (updated != null && _detail!.isSeries) {
       final totalEpisodes = _detail!.numberOfEpisodes ?? 0;
       if (currentlyWatched && updated.watchedEpisodeCount == 0) {
+        final savedEntry = updated;
+        _episodeRemovedEntry = savedEntry;
         await ref
             .read(watchlistProvider.notifier)
             .deleteByTmdbId(widget.id.toString());
@@ -452,6 +495,28 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
             ref.read(trackerTabIndexProvider.notifier).state = 2;
             ref.read(bottomNavIndexProvider.notifier).state = 2;
             Navigator.pop(context);
+          },
+        ),
+      ));
+      _snackBarTimer = Timer(const Duration(seconds: 4), () {
+        _snackBarController?.close();
+      });
+    }
+    if (_episodeRemovedEntry != null) {
+      final saved = _episodeRemovedEntry;
+      final messenger = ScaffoldMessenger.of(context);
+      messenger.clearSnackBars();
+      _snackBarController = messenger.showSnackBar(SnackBar(
+        content: Text('Removed from ${AppConstants.statusLabel(saved.status)}'),
+        action: SnackBarAction(
+          label: 'Undo',
+          textColor: AppTheme.accentRed,
+          onPressed: () {
+            ref.read(watchlistProvider.notifier).addOrUpdate(saved);
+            setState(() {
+              _watchEntry = ref.read(watchlistProvider.notifier).getByTmdbId(widget.id.toString());
+              _isInWatchlist = false;
+            });
           },
         ),
       ));

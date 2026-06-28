@@ -34,4 +34,19 @@ class AppConstants {
   ]; // TMDB's genre ID for Animation. Used to filter anime from regular TV shows since TMDB has no dedicated anime category.
 
   static const int animeGenreId = 16;
+
+  static String statusLabel(String status) {
+    switch (status) {
+      case 'plan_to_watch':
+        return 'Watchlist';
+      case 'watching':
+        return 'Watching';
+      case 'completed':
+        return 'Completed';
+      case 'dropped':
+        return 'Dropped';
+      default:
+        return status;
+    }
+  }
 }
