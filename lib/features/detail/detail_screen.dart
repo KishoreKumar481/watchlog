@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fl_chart/fl_chart.dart';
@@ -45,6 +46,7 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
   bool _isInWatchlist = false;
   bool _isWatched = false;
   bool _isDroppedReAdd = false;
+  Timer? _snackBarTimer;
   final ScrollController _scrollController = ScrollController();
   ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? _snackBarController;
   bool _showAppbar = false;
@@ -221,11 +223,11 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
       messenger.clearSnackBars();
       _snackBarController = messenger.showSnackBar(SnackBar(
         content: const Text('Added to watchlist'),
-        duration: const Duration(seconds: 4),
         action: SnackBarAction(
           label: 'Show',
           textColor: AppTheme.accentRed,
           onPressed: () {
+            _snackBarTimer?.cancel();
             _snackBarController?.close();
             ref.read(trackerTabIndexProvider.notifier).state = 0;
             ref.read(bottomNavIndexProvider.notifier).state = 2;
@@ -233,6 +235,9 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
           },
         ),
       ));
+      _snackBarTimer = Timer(const Duration(seconds: 4), () {
+        _snackBarController?.close();
+      });
     }
   }
 
@@ -388,6 +393,7 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
 
   @override
   void dispose() {
+    _snackBarTimer?.cancel();
     _snackBarController?.close();
     _scrollController.dispose();
     super.dispose();
