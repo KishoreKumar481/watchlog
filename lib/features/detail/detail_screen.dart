@@ -438,6 +438,27 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
         _snackBarController?.close();
       });
     }
+    if (newWatchedState) {
+      final messenger = ScaffoldMessenger.of(context);
+      messenger.clearSnackBars();
+      _snackBarController = messenger.showSnackBar(SnackBar(
+        content: const Text('Marked as watched!'),
+        action: SnackBarAction(
+          label: 'Show',
+          textColor: AppTheme.accentRed,
+          onPressed: () {
+            _snackBarTimer?.cancel();
+            _snackBarController?.close();
+            ref.read(trackerTabIndexProvider.notifier).state = 2;
+            ref.read(bottomNavIndexProvider.notifier).state = 2;
+            Navigator.pop(context);
+          },
+        ),
+      ));
+      _snackBarTimer = Timer(const Duration(seconds: 4), () {
+        _snackBarController?.close();
+      });
+    }
   }
 
   bool _isEpisodeWatched(int episodeNumber) {
