@@ -503,26 +503,11 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
       });
     }
     if (_episodeRemovedEntry != null) {
-      final saved = _episodeRemovedEntry;
-      final messenger = ScaffoldMessenger.of(context);
-      messenger.clearSnackBars();
-      _snackBarController = messenger.showSnackBar(SnackBar(
-        content: Text('Removed from ${AppConstants.statusLabel(saved.status)}'),
-        action: SnackBarAction(
-          label: 'Undo',
-          textColor: AppTheme.accentRed,
-          onPressed: () {
-            ref.read(watchlistProvider.notifier).addOrUpdate(saved);
-            setState(() {
-              _watchEntry = ref.read(watchlistProvider.notifier).getByTmdbId(widget.id.toString());
-              _isInWatchlist = false;
-            });
-          },
-        ),
-      ));
-      _snackBarTimer = Timer(const Duration(seconds: 4), () {
-        _snackBarController?.close();
-      });
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(SnackBar(
+          content: Text('Removed from ${AppConstants.statusLabel(_episodeRemovedEntry.status)}'),
+        ));
     }
   }
 
