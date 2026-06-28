@@ -10,6 +10,7 @@ import 'features/tracker/tracker_screen.dart';
 import 'features/profile/profile_screen.dart';
 import 'features/detail/detail_screen.dart';
 import 'services/database_service.dart';
+import 'providers/nav_providers.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -60,16 +61,14 @@ class WatchLogApp extends StatelessWidget {
   }
 }
 
-class MainShell extends StatefulWidget {
+class MainShell extends ConsumerStatefulWidget {
   const MainShell({super.key});
 
   @override
-  State<MainShell> createState() => _MainShellState();
+  ConsumerState<MainShell> createState() => _MainShellState();
 }
 
-class _MainShellState extends State<MainShell> {
-  int _currentIndex = 0;
-
+class _MainShellState extends ConsumerState<MainShell> {
   final List<Widget> _screens = const [
     HomeScreen(),
     SearchScreen(),
@@ -79,14 +78,15 @@ class _MainShellState extends State<MainShell> {
 
   @override
   Widget build(BuildContext context) {
+    final currentIndex = ref.watch(bottomNavIndexProvider);
     return Scaffold(
       body: IndexedStack(
-        index: _currentIndex,
+        index: currentIndex,
         children: _screens,
-      ), // shows only one child at a time based on _currentIndex, but keeps all 4 widgets alive in memory — so when you switch tabs, the previous screen doesn't lose its scroll position, search results, or watchlist state
+      ),
       bottomNavigationBar: BottomNavigationBar(
-        currentIndex: _currentIndex,
-        onTap: (index) => setState(() => _currentIndex = index),
+        currentIndex: currentIndex,
+        onTap: (index) => ref.read(bottomNavIndexProvider.notifier).state = index,
         items: const [
           // items are connected with _screens, index takes items order as index for _screens
           BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Home'),

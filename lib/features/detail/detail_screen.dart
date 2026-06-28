@@ -11,6 +11,7 @@ import '../../models/cast_crew.dart';
 import '../../providers/watchlist_providers.dart';
 import '../../providers/tmdb_providers.dart';
 import '../../providers/imdb_providers.dart';
+import '../../providers/nav_providers.dart';
 import '../../core/constants.dart';
 
 class DetailScreen extends ConsumerStatefulWidget {
@@ -45,6 +46,7 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
   bool _isWatched = false;
   bool _isDroppedReAdd = false;
   final ScrollController _scrollController = ScrollController();
+  ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? _snackBarController;
   bool _showAppbar = false;
 
   @override
@@ -215,9 +217,22 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
         _watchEntry = entry;
       });
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-        ..clearSnackBars()
-        ..showSnackBar(const SnackBar(content: Text('Added to watchlist')));
+      final messenger = ScaffoldMessenger.of(context);
+      messenger.clearSnackBars();
+      _snackBarController = messenger.showSnackBar(SnackBar(
+        content: const Text('Added to watchlist'),
+        duration: const Duration(seconds: 4),
+        action: SnackBarAction(
+          label: 'Show',
+          textColor: AppTheme.accentRed,
+          onPressed: () {
+            _snackBarController?.close();
+            ref.read(trackerTabIndexProvider.notifier).state = 0;
+            ref.read(bottomNavIndexProvider.notifier).state = 2;
+            Navigator.pop(context);
+          },
+        ),
+      ));
     }
   }
 
@@ -373,6 +388,7 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
 
   @override
   void dispose() {
+    _snackBarController?.close();
     _scrollController.dispose();
     super.dispose();
   }

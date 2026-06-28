@@ -6,6 +6,7 @@ import '../../core/shared_widgets.dart';
 import '../../models/watch_entry.dart';
 import '../../providers/watchlist_providers.dart';
 import '../../providers/tmdb_providers.dart';
+import '../../providers/nav_providers.dart';
 import '../../core/constants.dart';
 
 class TrackerScreen extends ConsumerStatefulWidget {
@@ -24,8 +25,12 @@ class _TrackerScreenState extends ConsumerState<TrackerScreen>
   void initState() {
     super.initState();
     _tabController = TabController(length: 4, vsync: this);
+    _tabController.index = ref.read(trackerTabIndexProvider);
     _tabController.addListener(() {
-      if (!_tabController.indexIsChanging) setState(() {});
+      if (!_tabController.indexIsChanging) {
+        ref.read(trackerTabIndexProvider.notifier).state = _tabController.index;
+        setState(() {});
+      }
     });
   }
 
