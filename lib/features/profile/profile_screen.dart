@@ -21,9 +21,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
   List<WatchEntry> _getRecent() {
     final watched = _entries
-        .where(
-          (e) => e.status == 'completed' || e.watchedEpisodeCount > 0,
-        )
+        .where((e) => e.status == 'completed' || e.watchedEpisodeCount > 0)
         .toList();
     watched.sort((a, b) => b.lastUpdated.compareTo(a.lastUpdated));
     return watched.take(10).toList();
@@ -126,22 +124,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
   String _formatTime(int minutes) {
     if (minutes < 60) return '${minutes}m';
-    if (minutes < 1440) {
-      final hours = minutes ~/ 60;
-      final mins = minutes % 60;
-      if (mins == 0) return '${hours}h';
-      return '${hours}h ${mins}m';
-    }
-    if (minutes < 525600) {
-      final days = minutes ~/ 1440;
-      final hours = (minutes % 1440) ~/ 60;
-      if (hours == 0) return '${days}d';
-      return '${days}d ${hours}h';
-    }
-    final years = minutes ~/ 525600;
-    final days = (minutes % 525600) ~/ 1440;
-    if (days == 0) return '${years}y';
-    return '${years}y ${days}d';
+    final hours = minutes ~/ 60;
+    final remainingMins = minutes % 60;
+    if (remainingMins == 0) return '${hours}h';
+    return '${hours}h ${remainingMins}m';
   }
 
   Widget _buildGenreChart() {
@@ -200,8 +186,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: genreCounts.entries.map((entry) {
-                      final c = colors[
-                          (genreCounts.keys.toList().indexOf(entry.key)) %
+                      final c =
+                          colors[(genreCounts.keys.toList().indexOf(
+                                entry.key,
+                              )) %
                               colors.length];
                       return Padding(
                         padding: const EdgeInsets.symmetric(vertical: 4),
@@ -241,7 +229,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
-          'Recently Watched',
+          'Recent',
           style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 8),

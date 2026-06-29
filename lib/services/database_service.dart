@@ -128,6 +128,7 @@ class DatabaseService {
   Map<String, int> getGenreCounts(List<WatchEntry> entries) {
     final counts = <String, int>{};
     for (final entry in entries) {
+      if (entry.status != 'completed') continue;
       if (entry.type == 'movie') {
         counts['Movie'] = (counts['Movie'] ?? 0) + 1;
       } else if (entry.type == 'anime') {
