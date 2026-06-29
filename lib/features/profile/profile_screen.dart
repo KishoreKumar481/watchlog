@@ -126,10 +126,22 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
   String _formatTime(int minutes) {
     if (minutes < 60) return '${minutes}m';
-    final hours = minutes ~/ 60;
-    final remainingMins = minutes % 60;
-    if (remainingMins == 0) return '${hours}h';
-    return '${hours}h ${remainingMins}m';
+    if (minutes < 1440) {
+      final hours = minutes ~/ 60;
+      final mins = minutes % 60;
+      if (mins == 0) return '${hours}h';
+      return '${hours}h ${mins}m';
+    }
+    if (minutes < 525600) {
+      final days = minutes ~/ 1440;
+      final hours = (minutes % 1440) ~/ 60;
+      if (hours == 0) return '${days}d';
+      return '${days}d ${hours}h';
+    }
+    final years = minutes ~/ 525600;
+    final days = (minutes % 525600) ~/ 1440;
+    if (days == 0) return '${years}y';
+    return '${years}y ${days}d';
   }
 
   Widget _buildGenreChart() {

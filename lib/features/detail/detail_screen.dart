@@ -249,7 +249,7 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
     } else {
       final entry = WatchEntry(
         tmdbId: widget.id.toString(),
-        type: widget.type,
+        type: _getEntryType(),
         title: _detail!.displayTitle,
         posterPath: _detail!.posterPath,
         imdbId: _detail!.imdbId,
@@ -292,7 +292,7 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
         _watchEntry ??
         WatchEntry(
           tmdbId: widget.id.toString(),
-          type: widget.type,
+          type: _getEntryType(),
           title: _detail!.displayTitle,
           posterPath: _detail!.posterPath,
           imdbId: _detail!.imdbId,
@@ -382,7 +382,7 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
       if (_detail == null) return;
       final entry = WatchEntry(
         tmdbId: widget.id.toString(),
-        type: widget.type,
+        type: _getEntryType(),
         title: _detail!.displayTitle,
         posterPath: _detail!.posterPath,
         imdbId: _detail!.imdbId,
@@ -515,6 +515,11 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
     if (_watchEntry == null) return false;
     final key = 'S${_selectedSeason}E$episodeNumber';
     return _watchEntry!.episodeWatchedMap[key] ?? false;
+  }
+
+  String _getEntryType() {
+    if (_detail != null && _detail!.genres.any((g) => g.id == 16)) return 'anime';
+    return widget.type;
   }
 
   Widget _buildLoadingOrError() {
