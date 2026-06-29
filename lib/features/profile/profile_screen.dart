@@ -66,21 +66,21 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         padding: const EdgeInsets.all(20),
         child: Column(
           children: [
-            const CircleAvatar(
-              radius: 36,
-              backgroundColor: AppTheme.accentRed,
-              child: Icon(Icons.person, size: 40, color: Colors.white),
-            ),
-            const SizedBox(height: 12),
-            const Text(
-              'WatchLog User',
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              '${_entries.length} titles in library',
-              style: const TextStyle(color: Colors.grey),
-            ),
+            // const CircleAvatar(
+            //   radius: 36,
+            //   backgroundColor: AppTheme.accentRed,
+            //   child: Icon(Icons.person, size: 40, color: Colors.white),
+            // ),
+            // const SizedBox(height: 12),
+            // const Text(
+            //   'WatchLog User',
+            //   style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+            // ),
+            // const SizedBox(height: 4),
+            // Text(
+            //   '${_entries.length} titles in library',
+            //   style: TextStyle(color: Colors.grey),
+            // ),
             const SizedBox(height: 20),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -147,11 +147,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     if (genreCounts.isEmpty) return const SizedBox.shrink();
 
     final colors = [
-      AppTheme.accentRed,
+      Colors.orange,
       Colors.blue,
       Colors.green,
-      Colors.orange,
-      Colors.purple,
     ];
     int colorIndex = 0;
 
