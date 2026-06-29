@@ -21,7 +21,8 @@ class _TrackerScreenState extends ConsumerState<TrackerScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
   String _sortBy = 'dateAdded';
-  ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? _snackBarController;
+  ScaffoldFeatureController<SnackBar, SnackBarClosedReason>?
+  _snackBarController;
   Timer? _snackBarTimer;
 
   @override
@@ -79,18 +80,20 @@ class _TrackerScreenState extends ConsumerState<TrackerScreen>
     if (!mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     messenger.clearSnackBars();
-    _snackBarController = messenger.showSnackBar(SnackBar(
-      content: Text('Removed from ${AppConstants.statusLabel(saved.status)}'),
-      action: SnackBarAction(
-        label: 'Undo',
-        textColor: AppTheme.accentRed,
-        onPressed: () {
-          _snackBarTimer?.cancel();
-          _snackBarController?.close();
-          ref.read(watchlistProvider.notifier).addOrUpdate(saved);
-        },
+    _snackBarController = messenger.showSnackBar(
+      SnackBar(
+        content: Text('Removed from ${AppConstants.statusLabel(saved.status)}'),
+        action: SnackBarAction(
+          label: 'Undo',
+          textColor: AppTheme.accentRed,
+          onPressed: () {
+            _snackBarTimer?.cancel();
+            _snackBarController?.close();
+            ref.read(watchlistProvider.notifier).addOrUpdate(saved);
+          },
+        ),
       ),
-    ));
+    );
     _snackBarTimer = Timer(const Duration(seconds: 4), () {
       _snackBarController?.close();
     });
@@ -291,19 +294,23 @@ class _TrackerScreenState extends ConsumerState<TrackerScreen>
                               ),
                             ),
                           ),
-                          const SizedBox(width: 8),
-                          Text(
-                            entry.status == 'completed' && entry.type == 'movie'
-                                ? '${entry.progressText} • ${DateFormat.yMMMd().format(entry.completedDate ?? entry.lastUpdated)}'
-                                : entry.progressText,
+                        ],
+                      ),
+                      if (entry.status == 'completed' && entry.type == 'movie')
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Text(
+                            DateFormat.yMMMd().format(
+                              entry.completedDate ?? entry.lastUpdated,
+                            ),
                             style: const TextStyle(
                               fontSize: 12,
                               color: Colors.grey,
                             ),
                           ),
-                        ],
-                      ),
-                      if (entry.type != 'movie') ...[
+                        ),
+                      if (entry.type != 'movie' &&
+                          entry.status != 'plan_to_watch') ...[
                         const SizedBox(height: 4),
                         Row(
                           children: [
@@ -318,7 +325,9 @@ class _TrackerScreenState extends ConsumerState<TrackerScreen>
                         ),
                       ],
                       if (entry.imdbRating > 0) ...[
-                        const SizedBox(height: 4),
+                        SizedBox(
+                          height: entry.status == 'plan_to_watch' ? 8 : 4,
+                        ),
                         RatingBadge(
                           rating: entry.imdbRating,
                           size: 12,
