@@ -294,15 +294,27 @@ class _TrackerScreenState extends ConsumerState<TrackerScreen>
                               ),
                             ),
                           ),
+                          if (entry.status != 'plan_to_watch') ...[
+                            const SizedBox(width: 8),
+                            Text(
+                              DateFormat.yMMMd().format(
+                                entry.status == 'completed'
+                                    ? (entry.completedDate ?? entry.lastUpdated)
+                                    : entry.lastUpdated,
+                              ),
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: Colors.grey,
+                              ),
+                            ),
+                          ],
                         ],
                       ),
-                      if (entry.status == 'completed' && entry.type == 'movie')
+                      if (entry.status == 'plan_to_watch')
                         Padding(
                           padding: const EdgeInsets.only(top: 4),
                           child: Text(
-                            DateFormat.yMMMd().format(
-                              entry.completedDate ?? entry.lastUpdated,
-                            ),
+                            DateFormat.yMMMd().format(entry.dateAdded),
                             style: const TextStyle(
                               fontSize: 12,
                               color: Colors.grey,
@@ -315,7 +327,7 @@ class _TrackerScreenState extends ConsumerState<TrackerScreen>
                         Row(
                           children: [
                             Text(
-                              '${entry.watchedEpisodeCount} eps watched${entry.status == 'completed' ? ' • ${DateFormat.yMMMd().format(entry.completedDate ?? entry.lastUpdated)}' : ''}',
+                              '${entry.watchedEpisodeCount} eps watched',
                               style: const TextStyle(
                                 fontSize: 12,
                                 color: Colors.grey,
@@ -326,7 +338,11 @@ class _TrackerScreenState extends ConsumerState<TrackerScreen>
                       ],
                       if (entry.imdbRating > 0) ...[
                         SizedBox(
-                          height: entry.status == 'plan_to_watch' ? 8 : 4,
+                          height:
+                              entry.type == 'movie' ||
+                                  entry.status == 'plan_to_watch'
+                              ? 8
+                              : 4,
                         ),
                         RatingBadge(
                           rating: entry.imdbRating,
