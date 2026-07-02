@@ -792,16 +792,19 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
                     ? Icons.check
                     : Icons.add,
               ),
-              label: Text(
-                _isDroppedReAdd
-                    ? 'In Watching'
-                    : _isInWatchlist &&
-                          (_watchEntry == null ||
-                              _watchEntry!.watchedEpisodeCount == 0)
-                    ? 'In Watchlist'
-                    : _watchEntry?.status == 'dropped' && widget.type == 'tv'
-                    ? 'Add to Watching'
-                    : 'Add to Watchlist',
+              label: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  _isDroppedReAdd
+                      ? 'In Watching'
+                      : _isInWatchlist &&
+                            (_watchEntry == null ||
+                                _watchEntry!.watchedEpisodeCount == 0)
+                      ? 'In Watchlist'
+                      : _watchEntry?.status == 'dropped' && widget.type == 'tv'
+                      ? 'Add to Watching'
+                      : 'Add to Watchlist',
+                ),
               ),
               onPressed:
                   (_isWatched ||
@@ -824,7 +827,10 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
               icon: Icon(
                 _isWatched ? Icons.check_circle : Icons.check_circle_outline,
               ),
-              label: Text(_isWatched ? 'Watched' : 'Mark Watched'),
+              label: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(_isWatched ? 'Watched' : 'Mark Watched'),
+              ),
               onPressed: _toggleWatched,
               style: ElevatedButton.styleFrom(
                 backgroundColor: _isWatched
