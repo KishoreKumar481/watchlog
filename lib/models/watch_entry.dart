@@ -15,6 +15,7 @@ class WatchEntry extends HiveObject {
   DateTime dateAdded;
   DateTime lastUpdated;
   DateTime? completedDate;
+  String? userId;
 
   WatchEntry({
     required this.tmdbId,
@@ -30,6 +31,7 @@ class WatchEntry extends HiveObject {
     DateTime? dateAdded,
     DateTime? lastUpdated,
     this.completedDate,
+    this.userId,
   }) : episodeWatchedMap = episodeWatchedMap ?? {},
        dateAdded = dateAdded ?? DateTime.now(),
        lastUpdated = lastUpdated ?? DateTime.now();
@@ -61,7 +63,45 @@ class WatchEntry extends HiveObject {
     'dateAdded': dateAdded.toIso8601String(),
     'lastUpdated': lastUpdated.toIso8601String(),
     'completedDate': completedDate?.toIso8601String(),
+    'userId': userId,
   };
+
+  Map<String, dynamic> toSupabase(String uid) => {
+    'user_id': uid,
+    'tmdb_id': tmdbId,
+    'type': type,
+    'title': title,
+    'poster_path': posterPath,
+    'imdb_id': imdbId,
+    'imdb_rating': imdbRating,
+    'status': status,
+    'current_season': currentSeason,
+    'current_episode': currentEpisode,
+    'episode_watched_map': episodeWatchedMap,
+    'date_added': dateAdded.toIso8601String(),
+    'last_updated': lastUpdated.toIso8601String(),
+    'completed_date': completedDate?.toIso8601String(),
+  };
+
+  factory WatchEntry.fromSupabase(Map<String, dynamic> json) => WatchEntry(
+    tmdbId: json['tmdb_id'].toString(),
+    type: json['type'] ?? 'movie',
+    title: json['title'] ?? '',
+    posterPath: json['poster_path'],
+    imdbId: json['imdb_id'],
+    imdbRating: (json['imdb_rating'] ?? 0).toDouble(),
+    status: json['status'] ?? 'plan_to_watch',
+    currentSeason: json['current_season'] ?? 1,
+    currentEpisode: json['current_episode'] ?? 0,
+    episodeWatchedMap:
+        (json['episode_watched_map'] as Map?)?.map(
+          (k, v) => MapEntry(k.toString(), v as bool),
+        ) ?? {},
+    dateAdded: DateTime.tryParse(json['date_added'] ?? '') ?? DateTime.now(),
+    lastUpdated: DateTime.tryParse(json['last_updated'] ?? '') ?? DateTime.now(),
+    completedDate: DateTime.tryParse(json['completed_date'] ?? ''),
+    userId: json['user_id']?.toString(),
+  );
 
   factory WatchEntry.fromJson(Map<String, dynamic> json) => WatchEntry(
     tmdbId: json['tmdbId'].toString(),
@@ -81,6 +121,7 @@ class WatchEntry extends HiveObject {
     dateAdded: DateTime.tryParse(json['dateAdded'] ?? '') ?? DateTime.now(),
     lastUpdated: DateTime.tryParse(json['lastUpdated'] ?? '') ?? DateTime.now(),
     completedDate: DateTime.tryParse(json['completedDate'] ?? ''),
+    userId: json['userId']?.toString(),
   );
 }
 
@@ -106,7 +147,16 @@ class WatchEntryAdapter extends TypeAdapter<WatchEntry> {
       dateAdded: DateTime.fromMillisecondsSinceEpoch(reader.readInt()),
       lastUpdated: DateTime.fromMillisecondsSinceEpoch(reader.readInt()),
       completedDate: _readCompletedDate(reader),
+      userId: _readUserId(reader),
     );
+  }
+
+  String? _readUserId(BinaryReader reader) {
+    try {
+      return reader.readStringNullable();
+    } catch (_) {
+      return null;
+    }
   }
 
   DateTime? _readCompletedDate(BinaryReader reader) {
@@ -133,6 +183,7 @@ class WatchEntryAdapter extends TypeAdapter<WatchEntry> {
     writer.writeInt(obj.dateAdded.millisecondsSinceEpoch);
     writer.writeInt(obj.lastUpdated.millisecondsSinceEpoch);
     writer.writeInt(obj.completedDate?.millisecondsSinceEpoch ?? -1);
+    writer.writeStringNullable(obj.userId);
   }
 }
 

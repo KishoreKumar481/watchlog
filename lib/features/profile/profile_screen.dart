@@ -7,7 +7,9 @@ import 'package:path_provider/path_provider.dart';
 import '../../core/theme.dart';
 import '../../models/watch_entry.dart';
 import '../../providers/watchlist_providers.dart';
+import '../../providers/auth_providers.dart';
 import '../../services/database_service.dart';
+import '../auth/auth_screen.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
@@ -18,6 +20,53 @@ class ProfileScreen extends ConsumerStatefulWidget {
 
 class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   List<WatchEntry> get _entries => ref.watch(watchlistProvider);
+
+  Widget _buildAuthSection() {
+    final authState = ref.watch(authStateProvider);
+    final user = authState.valueOrNull;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            Icon(
+              user != null ? Icons.cloud_done : Icons.cloud_off,
+              color: user != null ? Colors.green : Colors.grey,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    user != null ? 'Synced to Cloud' : 'Local Only',
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  if (user != null)
+                    Text(
+                      user.email ?? '',
+                      style: const TextStyle(fontSize: 12, color: Colors.grey),
+                    ),
+                ],
+              ),
+            ),
+            TextButton(
+              onPressed: user != null
+                  ? () => ref.read(authProvider).signOut()
+                  : () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const AuthScreen(),
+                      ),
+                    ),
+              child: Text(user != null ? 'Sign Out' : 'Sign In'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
   List<WatchEntry> _getRecent() {
     final watched = _entries
@@ -47,6 +96,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            _buildAuthSection(),
+            const SizedBox(height: 16),
             _buildStatsHeader(),
             const SizedBox(height: 24),
             _buildGenreChart(),

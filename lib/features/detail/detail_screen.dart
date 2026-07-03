@@ -183,7 +183,7 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
     if (_detail == null) return;
     if (_watchEntry != null && _watchEntry!.status == 'dropped') {
       _watchEntry!.status = widget.type == 'tv' ? 'watching' : 'plan_to_watch';
-      await _watchEntry!.save();
+      await ref.read(watchlistProvider.notifier).addOrUpdate(_watchEntry!);
       setState(() {
         _isInWatchlist = true;
         _isDroppedReAdd = widget.type == 'tv';
@@ -204,7 +204,7 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
         _watchEntry != null &&
         _watchEntry!.status == 'watching') {
       _watchEntry!.status = 'dropped';
-      await _watchEntry!.save();
+      await ref.read(watchlistProvider.notifier).addOrUpdate(_watchEntry!);
       setState(() {
         _isInWatchlist = false;
         _isDroppedReAdd = false;
@@ -432,11 +432,11 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
         newWatchedState = false;
       } else if (!currentlyWatched && updated.status == 'plan_to_watch') {
         updated.status = 'watching';
-        await updated.save();
+        await ref.read(watchlistProvider.notifier).addOrUpdate(updated);
         _episodeMovedToWatching = true;
       } else if (currentlyWatched && updated.status == 'completed') {
         updated.status = 'watching';
-        await updated.save();
+        await ref.read(watchlistProvider.notifier).addOrUpdate(updated);
         _episodeMovedToWatching = true;
         newWatchedState = false;
       } else if (!currentlyWatched &&
@@ -445,7 +445,7 @@ class _DetailScreenState extends ConsumerState<DetailScreen> {
         if (updated.watchedEpisodeCount >= totalEpisodes) {
           updated.status = 'completed';
           updated.completedDate = DateTime.now();
-          await updated.save();
+          await ref.read(watchlistProvider.notifier).addOrUpdate(updated);
           newWatchedState = true;
         }
       }

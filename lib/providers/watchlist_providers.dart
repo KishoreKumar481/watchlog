@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import '../models/watch_entry.dart';
 import '../services/database_service.dart';
+import '../services/sync_service.dart';
 
 final databaseBoxProvider = Provider<Box<WatchEntry>>((ref) {
   return DatabaseService.instance.box;
@@ -35,18 +37,25 @@ class WatchlistNotifier extends Notifier<List<WatchEntry>> {
 
   Future<void> addOrUpdate(WatchEntry entry) async {
     await DatabaseService.instance.addOrUpdate(entry);
+    unawaited(SyncService().pushAddOrUpdate(entry));
   }
 
   Future<void> delete(WatchEntry entry) async {
     await DatabaseService.instance.delete(entry);
+    unawaited(SyncService().pushDelete(entry.tmdbId));
   }
 
   Future<void> deleteByTmdbId(String tmdbId) async {
     await DatabaseService.instance.deleteByTmdbId(tmdbId);
+    unawaited(SyncService().pushDelete(tmdbId));
   }
 
   Future<void> updateStatus(WatchEntry entry, String newStatus) async {
     await DatabaseService.instance.updateStatus(entry.tmdbId, newStatus);
+    final updated = DatabaseService.instance.getByTmdbId(entry.tmdbId);
+    if (updated != null) {
+      unawaited(SyncService().pushAddOrUpdate(updated));
+    }
   }
 
   Future<void> markEpisodeWatched(
@@ -61,5 +70,9 @@ class WatchlistNotifier extends Notifier<List<WatchEntry>> {
       episode,
       watched,
     );
+    final updated = DatabaseService.instance.getByTmdbId(tmdbId);
+    if (updated != null) {
+      unawaited(SyncService().pushAddOrUpdate(updated));
+    }
   }
 }
