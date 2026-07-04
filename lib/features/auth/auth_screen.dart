@@ -35,9 +35,13 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     final auth = ref.read(authProvider);
     final error = _isLogin
         ? await auth.signIn(
-            _emailController.text.trim(), _passwordController.text)
+            _emailController.text.trim(),
+            _passwordController.text,
+          )
         : await auth.signUp(
-            _emailController.text.trim(), _passwordController.text);
+            _emailController.text.trim(),
+            _passwordController.text,
+          );
 
     if (!mounted) return;
     if (error != null) {
@@ -76,20 +80,19 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                 TextFormField(
                   controller: _emailController,
                   decoration: const InputDecoration(
-                    labelText: 'Email',
+                    hintText: 'Email',
                     prefixIcon: Icon(Icons.email_outlined),
                   ),
                   keyboardType: TextInputType.emailAddress,
-                  validator: (v) =>
-                      v == null || !v.contains('@')
-                          ? 'Enter a valid email'
-                          : null,
+                  validator: (v) => v == null || !v.contains('@')
+                      ? 'Enter a valid email'
+                      : null,
                 ),
                 const SizedBox(height: 16),
                 TextFormField(
                   controller: _passwordController,
                   decoration: const InputDecoration(
-                    labelText: 'Password',
+                    hintText: 'Password',
                     prefixIcon: Icon(Icons.lock_outlined),
                   ),
                   obscureText: true,
