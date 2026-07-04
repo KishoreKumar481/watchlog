@@ -72,8 +72,17 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
+                Text(
+                  _isLogin ? 'Sign in' : 'Sign up',
+                  style: TextStyle(
+                    color: AppTheme.accentRed,
+                    fontSize: 30,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 10),
                 const Text(
-                  'Sign in to sync across devices',
+                  'to sync across devices',
                   style: TextStyle(color: Colors.grey, fontSize: 14),
                 ),
                 const SizedBox(height: 32),
