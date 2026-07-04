@@ -112,22 +112,24 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
   Widget _buildStatsHeader() {
     final db = DatabaseService.instance;
+    final authState = ref.watch(authStateProvider);
+    final user = authState.valueOrNull;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(
           children: [
-            // const CircleAvatar(
-            //   radius: 36,
-            //   backgroundColor: AppTheme.accentRed,
-            //   child: Icon(Icons.person, size: 40, color: Colors.white),
-            // ),
-            // const SizedBox(height: 12),
-            // const Text(
-            //   'WatchLog User',
-            //   style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-            // ),
-            // const SizedBox(height: 4),
+            CircleAvatar(
+              radius: 36,
+              backgroundColor: AppTheme.accentRed,
+              child: const Icon(Icons.person, size: 40, color: Colors.white),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              user?.userMetadata?['username'] as String? ?? 'WatchLog User',
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 4),
             // Text(
             //   '${_entries.length} titles in library',
             //   style: TextStyle(color: Colors.grey),

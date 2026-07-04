@@ -30,11 +30,12 @@ class AuthNotifier {
     }
   }
 
-  Future<String?> signUp(String email, String password) async {
+  Future<String?> signUp(String email, String password, {String? username}) async {
     try {
       await Supabase.instance.client.auth.signUp(
         email: email,
         password: password,
+        data: username != null ? {'username': username} : null,
       );
       return null;
     } on AuthException catch (e) {

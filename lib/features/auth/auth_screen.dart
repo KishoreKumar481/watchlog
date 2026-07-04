@@ -43,6 +43,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
         : await auth.signUp(
             _emailController.text.trim(),
             _passwordController.text,
+            username: _usernameController.text.trim(),
           );
 
     if (!mounted) return;
