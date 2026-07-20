@@ -59,4 +59,16 @@ class SupabaseService {
           .upsert(data, onConflict: 'user_id,tmdb_id');
     } catch (_) {}
   }
+
+  // Like upsertAll but rethrows on failure so the migration flow can detect
+  // it and leave local Hive data untouched. Requires an active session.
+  Future<void> upsertAllStrict(List<WatchEntry> entries) async {
+    final uid = userId;
+    if (uid == null) throw StateError('Not signed in');
+    if (entries.isEmpty) return;
+    final data = entries.map((e) => e.toSupabase(uid)).toList();
+    await _client
+        .from('watch_entries')
+        .upsert(data, onConflict: 'user_id,tmdb_id');
+  }
 }

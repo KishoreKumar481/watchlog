@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/theme.dart';
 import '../../providers/auth_providers.dart';
+import '../../services/database_service.dart';
+import '../../services/sync_service.dart';
 
 class AuthScreen extends ConsumerStatefulWidget {
   const AuthScreen({super.key});
@@ -52,14 +55,94 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
         _isLoading = false;
         _error = error;
       });
-    } else if (_isLogin) {
-      Navigator.pop(context);
+      return;
+    }
+    if (_isLogin) {
+      // Keep the spinner running while we reconcile local vs. remote data.
+      await _handlePostSignIn();
     } else {
       setState(() {
         _isLoading = false;
         _error = 'Account created! Check your email to confirm.';
       });
     }
+  }
+
+  // Runs after a successful sign-in. Decides how to reconcile the local
+  // (guest) watchlist with this account's remote watchlist.
+  Future<void> _handlePostSignIn() async {
+    final uid = Supabase.instance.client.auth.currentUser?.id;
+    if (uid == null) {
+      setState(() {
+        _isLoading = false;
+        _error = 'Sign in failed. Please try again.';
+      });
+      return;
+    }
+
+    final db = DatabaseService.instance;
+
+    // No local items to reconcile — just load this account's remote watchlist.
+    if (!db.hasEntries) {
+      try {
+        await SyncService().loadRemoteIntoHive(uid);
+      } catch (_) {
+        // Remote load failed; still signed in and dual-writes will keep syncing.
+      }
+      if (!mounted) return;
+      Navigator.pop(context);
+      return;
+    }
+
+    // Local (guest) items exist — ask whether to import or discard them.
+    final keep = await _showImportDialog(db.entryCount);
+    if (!mounted) return;
+    if (keep == null) {
+      setState(() => _isLoading = false);
+      return;
+    }
+
+    try {
+      if (keep) {
+        await SyncService().importLocalThenLoad(uid);
+      } else {
+        await SyncService().discardLocalThenLoad(uid);
+      }
+    } catch (_) {
+      // Import upload failed: local Hive is untouched, so the user can retry.
+      if (!mounted) return;
+      setState(() {
+        _isLoading = false;
+        _error = 'Could not sync your watchlist. Please try again.';
+      });
+      return;
+    }
+    if (!mounted) return;
+    Navigator.pop(context);
+  }
+
+  Future<bool?> _showImportDialog(int count) {
+    return showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Import your local watchlist?'),
+        content: Text(
+          'You have $count item${count == 1 ? '' : 's'} saved locally. '
+          'Add them to your account?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('No, discard'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Yes, import them'),
+          ),
+        ],
+      ),
+    );
   }
 
   @override

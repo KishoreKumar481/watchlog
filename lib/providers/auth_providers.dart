@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../services/sync_service.dart';
@@ -15,13 +14,14 @@ class AuthNotifier {
   final Ref ref;
   AuthNotifier(this.ref);
 
+  // Authenticates only. Post-sign-in sync (migration prompt / remote load) is
+  // orchestrated by AuthScreen so failures surface and can be retried.
   Future<String?> signIn(String email, String password) async {
     try {
       await Supabase.instance.client.auth.signInWithPassword(
         email: email,
         password: password,
       );
-      unawaited(SyncService().syncOnLogin());
       return null;
     } on AuthException catch (e) {
       return e.message;
@@ -45,7 +45,10 @@ class AuthNotifier {
     }
   }
 
+  // Clear the local watchlist cache first (strict account isolation), then end
+  // the Supabase session, returning the app to guest mode.
   Future<void> signOut() async {
+    await SyncService().onSignOut();
     await Supabase.instance.client.auth.signOut();
   }
 }

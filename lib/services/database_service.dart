@@ -30,6 +30,23 @@ class DatabaseService {
 
   Box<WatchEntry> get box => _box;
 
+  bool get hasEntries => _box.isNotEmpty;
+  int get entryCount => _box.length;
+
+  Future<void> clearAll() async {
+    await _box.clear();
+  }
+
+  // Replace the entire local cache with the account's remote watchlist
+  // (source of truth). Stamps each entry with the signed-in user's id.
+  Future<void> replaceWith(List<WatchEntry> entries, String uid) async {
+    await _box.clear();
+    for (final entry in entries) {
+      entry.userId = uid;
+      await _box.add(entry);
+    }
+  }
+
   List<WatchEntry> getAll() => _box.values.toList();
 
   List<WatchEntry> getByStatus(String status) =>
