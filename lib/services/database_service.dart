@@ -4,8 +4,10 @@ import 'imdb_cache_service.dart';
 
 class DatabaseService {
   static const String _boxName = 'watchlist';
+  static const String _settingsBoxName = 'settings';
   static DatabaseService? _instance;
   late Box<WatchEntry> _box;
+  late Box _settingsBox;
 
   DatabaseService._(); // private constructor — nobody can call DatabaseService() directly
 
@@ -15,6 +17,7 @@ class DatabaseService {
     Hive.registerAdapter(WatchEntryAdapter());
     _instance = DatabaseService._();
     _instance!._box = await Hive.openBox<WatchEntry>(_boxName);
+    _instance!._settingsBox = await Hive.openBox(_settingsBoxName);
     await ImdbCacheService.init();
     return _instance!;
   }
@@ -32,6 +35,13 @@ class DatabaseService {
 
   bool get hasEntries => _box.isNotEmpty;
   int get entryCount => _box.length;
+
+  // True until the auth screen has been shown/dismissed once (first install).
+  bool get isFirstLaunch =>
+      !_settingsBox.get('onboardingSeen', defaultValue: false);
+
+  Future<void> markOnboardingSeen() =>
+      _settingsBox.put('onboardingSeen', true);
 
   Future<void> clearAll() async {
     await _box.clear();

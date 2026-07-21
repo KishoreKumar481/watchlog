@@ -253,6 +253,16 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                         : 'Already have an account? Sign In',
                   ),
                 ),
+                TextButton(
+                  onPressed: _isLoading ? null : () => Navigator.pop(context),
+                  child: const Text(
+                    'skip for now',
+                    style: TextStyle(
+                      color: Colors.grey,
+                      fontStyle: FontStyle.italic,
+                    ),
+                  ),
+                ),
               ],
             ),
           ),

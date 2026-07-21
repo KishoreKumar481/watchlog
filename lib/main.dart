@@ -10,6 +10,7 @@ import 'features/search/search_screen.dart';
 import 'features/tracker/tracker_screen.dart';
 import 'features/profile/profile_screen.dart';
 import 'features/detail/detail_screen.dart';
+import 'features/auth/auth_screen.dart';
 import 'services/database_service.dart';
 import 'providers/nav_providers.dart';
 
@@ -81,6 +82,28 @@ class _MainShellState extends ConsumerState<MainShell> {
     TrackerScreen(),
     ProfileScreen(),
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _maybeShowAuthOnFirstLaunch(),
+    );
+  }
+
+  // On the very first launch, present the auth screen on top of the app so the
+  // user can sign in or skip into guest mode. Only ever shown once.
+  Future<void> _maybeShowAuthOnFirstLaunch() async {
+    final db = DatabaseService.instance;
+    if (!db.isFirstLaunch) return;
+    await db.markOnboardingSeen();
+    if (Supabase.instance.client.auth.currentUser != null) return;
+    if (!mounted) return;
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const AuthScreen()),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
