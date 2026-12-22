@@ -4,6 +4,10 @@ A personal watch tracker for **movies, anime and TV series**, built with Flutter
 Search any title, add it to your list, track your progress episode by episode, and see
 your watching habits as charts. Works offline as a guest, and syncs to the cloud once you sign in.
 
+<p align="center">
+  <img src="screenshots/demo.gif" width="300" alt="WatchLog demo: browsing, searching, tracking episodes and viewing stats">
+</p>
+
 ## Screenshots
 
 | Home | Search | Details |
@@ -72,65 +76,6 @@ lib/
 ├── services/    Hive database, Supabase, sync, TMDB, OMDB, IMDb cache
 └── main.dart    app start-up: loads .env, Hive and Supabase
 worker/          Cloudflare Worker that proxies TMDB and OMDB
-```
-
-## Getting started
-
-### 1. Requirements
-
-- Flutter SDK (Dart 3.12 or newer)
-- Android Studio or an emulator / device
-- Free accounts on [TMDB](https://www.themoviedb.org/settings/api), [OMDB](https://www.omdbapi.com/apikey.aspx), [Supabase](https://supabase.com) and [Cloudflare](https://dash.cloudflare.com)
-
-### 2. Deploy the API proxy
-
-```bash
-cd worker
-npm install
-npx wrangler login
-npx wrangler secret put TMDB_API_KEY   # TMDB "API Key" (v3)
-npx wrangler secret put OMDB_API_KEY
-npx wrangler deploy                    # prints your workers.dev URL
-```
-
-### 3. Set up Supabase
-
-Create a project, then run this in the **SQL Editor**:
-
-```sql
-create table public.watch_entries (
-  user_id             uuid not null references auth.users(id) on delete cascade,
-  tmdb_id             text not null,
-  type                text not null,
-  title               text not null,
-  poster_path         text,
-  imdb_id             text,
-  imdb_rating         double precision default 0,
-  status              text not null default 'plan_to_watch',
-  current_season      int  default 1,
-  current_episode     int  default 0,
-  episode_watched_map jsonb default '{}'::jsonb,
-  date_added          timestamptz default now(),
-  last_updated        timestamptz default now(),
-  completed_date      timestamptz,
-  primary key (user_id, tmdb_id)
-);
-
--- Each user can only see and change their own rows.
-alter table public.watch_entries enable row level security;
-
-create policy "Users manage their own entries"
-  on public.watch_entries for all
-  using (auth.uid() = user_id)
-  with check (auth.uid() = user_id);
-```
-
-### 4. Configure and run the app
-
-```bash
-cp .env.example .env    # then fill in your Worker URL and Supabase values
-flutter pub get
-flutter run
 ```
 
 ## Security notes
